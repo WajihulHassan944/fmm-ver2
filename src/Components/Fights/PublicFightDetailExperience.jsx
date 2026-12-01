@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { FaArrowLeft, FaArrowRight, FaCalendarAlt, FaCheckCircle, FaClock, FaFistRaised, FaMapMarkerAlt, FaPlay, FaShieldAlt, FaTrophy, FaUsers } from 'react-icons/fa';
 import { FMCoin as FaCoins } from '@/Components/Common/FMCoin';
+import PrizePoolEntry from '@/Components/Fights/PrizePoolEntry';
 import MakePredictions from '@/Components/MakePredictions/MakePredictions';
 import FightLeaderboard from '@/Components/GlobalLeaderboard/FightLeaderboard';
 import { fetchMatches } from '@/Redux/matchSlice';
@@ -203,6 +204,7 @@ const PublicFightDetailExperience = ({ fight: initialFight = {}, relatedBlogs = 
   const userId = user?._id || user?.id;
   const [showEntryRoom, setShowEntryRoom] = useState(false);
   const [submittedOverride, setSubmittedOverride] = useState(false);
+  const [leaderboardRevision, setLeaderboardRevision] = useState(0);
   const [userScopedFight, setUserScopedFight] = useState(null);
 
   useEffect(() => {
@@ -337,7 +339,12 @@ const PublicFightDetailExperience = ({ fight: initialFight = {}, relatedBlogs = 
             </div>
             {playable && <p style={{margin:'10px 0 0',fontSize:13,fontWeight:700,opacity:.82}}>Make your picks first. Create or sign in to your account only when you are ready to lock in your official entry.</p>}
             {hasSubmitted && (
-              <div className="public-fight-submitted-note"><FaCheckCircle /> You have already submitted predictions for this fight.</div>
+              <>
+                <div className="public-fight-submitted-note"><FaCheckCircle /> You have already submitted predictions for this fight.</div>
+                {userId && matchId && <PrizePoolEntry key={matchId} matchId={matchId}
+                  onEntered={() => setLeaderboardRevision((revision) => revision + 1)}
+                  referralAffiliateId={typeof router.query.ref === 'string' ? router.query.ref : undefined} />}
+              </>
             )}
           </div>
 
@@ -387,7 +394,7 @@ const PublicFightDetailExperience = ({ fight: initialFight = {}, relatedBlogs = 
       </section>
 
       <section className="public-fight-leaderboard-shell" id="fight-leaderboard">
-        <FightLeaderboard matchId={matchId} matchOverride={resolvedFight} />
+        <FightLeaderboard matchId={matchId} matchOverride={resolvedFight} revision={leaderboardRevision} />
       </section>
 
       {safeArray(relatedBlogs).length > 0 && (

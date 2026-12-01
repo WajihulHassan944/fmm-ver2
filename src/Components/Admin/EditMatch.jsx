@@ -155,7 +155,7 @@ const EditMatch = ({ matchId, isShadow }) => {
       matchDate: match.matchDate ? String(match.matchDate).slice(0, 10) : current.matchDate,
       matchTime: match.matchTime || '',
       timeTba: match.timeTba === true || String(match.timeTba).toLowerCase() === 'true' || !match.matchTime,
-      matchTokens: match.matchTokens ?? current.matchTokens,
+      matchTokens: match.optionalPrizeEntryFee ?? match.matchTokens ?? current.matchTokens,
       pot: match.pot ?? current.pot,
       fighterAImage: match.fighterAImage || null,
       fighterBImage: match.fighterBImage || null,
@@ -512,7 +512,7 @@ const EditMatch = ({ matchId, isShadow }) => {
             <div className="admin-edit-form-grid">
               <label><span><FaCalendarAlt /> Match date</span><input type="date" name="matchDate" value={formData.matchDate} onChange={handleChange} /></label>
               <label><span><FaClock /> Match time</span><input type="time" name="matchTime" value={formData.matchTime} onChange={handleChange} disabled={formData.timeTba} /><span className="admin-time-tba"><input type="checkbox" checked={formData.timeTba} onChange={(event) => setFormData((current) => ({ ...current, timeTba: event.target.checked, matchTime: event.target.checked ? '' : current.matchTime }))} /> TIME TBA</span></label>
-              <label><span><FaCoins /> Match FM COINS</span><input type="number" name="matchTokens" value={formData.matchTokens} onChange={handleChange} /></label>
+              <label><span><FaCoins /> Match FM COINS</span><input type="number" min="0" step="1" name="matchTokens" value={formData.matchTokens} onChange={handleChange} placeholder="Free" /></label>
               <label><span><FaTrophy /> Pot</span><input type="number" name="pot" value={formData.pot} onChange={handleChange} /></label>
             </div>
           </section>

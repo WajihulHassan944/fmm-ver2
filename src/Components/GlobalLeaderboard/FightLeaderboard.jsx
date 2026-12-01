@@ -9,8 +9,10 @@ import { buildPublicApiUrl } from '@/Utils/publicApi';
 
 const DEFAULT_AVATAR = '/images/fmm-experience/avatar-placeholder.svg';
 
-const FightLeaderboard = ({ matchId, matchOverride = null }) => {
-  const [scores, setScores] = useState([]);
+const FightLeaderboard = ({ matchId, matchOverride = null, revision = 0 }) => {
+  const [boards, setBoards] = useState({ free: [], paid: null });
+  const [showPaid, setShowPaid] = useState(false);
+  const scores = showPaid && boards.paid ? boards.paid : boards.free;
   const [users, setUsers] = useState([]);
   const [refreshed, setRefreshed] = useState(false);
   const user = useSelector((state) => state.user);
@@ -25,7 +27,10 @@ const FightLeaderboard = ({ matchId, matchOverride = null }) => {
       // field cannot be read and played against before a fight locks.
       const boardResponse = await fetch(buildPublicApiUrl(`/api/matches/${matchId}/leaderboard`));
       const boardPayload = await boardResponse.json();
-      setScores(Array.isArray(boardPayload?.leaderboard) ? boardPayload.leaderboard : []);
+      setBoards({
+        free: Array.isArray(boardPayload?.leaderboard) ? boardPayload.leaderboard : [],
+        paid: Array.isArray(boardPayload?.prizePoolLeaderboard) ? boardPayload.prizePoolLeaderboard : null,
+      });
       setUsers([]);
       dispatch(fetchMatches());
     } catch (error) {
@@ -61,7 +66,7 @@ const FightLeaderboard = ({ matchId, matchOverride = null }) => {
     };
     // Existing match-scoped refresh behavior is intentionally retained.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchId, dispatch, Boolean(match)]);
+  }, [matchId, dispatch, Boolean(match), revision]);
 
   // Server-scored and pre-ranked; the browser no longer sees raw predictions.
   const rankedEntries = useMemo(() => scores.map((row) => ({
@@ -114,6 +119,13 @@ const FightLeaderboard = ({ matchId, matchOverride = null }) => {
             <FaRedoAlt className={refreshed ? 'is-spinning' : ''} /> {refreshed ? 'Refreshing…' : 'Refresh scores'}
           </button>
         </header>
+
+        {boards.paid && (
+          <div className="public-fight-detail-actions" aria-label="Standings">
+            <button type="button" className="theme-btn theme-btn-secondary" aria-pressed={!showPaid} onClick={() => setShowPaid(false)}>Free standings</button>
+            <button type="button" className="theme-btn theme-btn-secondary" aria-pressed={showPaid} onClick={() => setShowPaid(true)}>Prize-pool standings</button>
+          </div>
+        )}
 
         <section className="player-live-fight-card">
           <article className="is-blue"><img src={fighterAImage} alt={match.matchFighterA} /><span><small>Blue corner</small><strong>{match.matchFighterA}</strong></span></article>

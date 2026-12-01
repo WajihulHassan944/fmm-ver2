@@ -882,7 +882,7 @@ export default function AdminFightsWorkspace({ initialTab = 'all', mode = 'regis
   if (selectedEconomics) {
     const f = selectedEconomics;
     const edits = economicsEdits || {
-      matchTokens: String(f.matchTokens ?? 0), matchTokensUsd: tokensToUsdValue(f.matchTokens),
+      matchTokens: String(f.optionalPrizeEntryFee ?? f.matchTokens ?? 0), matchTokensUsd: tokensToUsdValue(f.optionalPrizeEntryFee ?? f.matchTokens),
       pot: String(f.pot ?? 0), potUsd: tokensToUsdValue(f.pot), minimumEntrants: String(f.minimumEntrants ?? ''),
       promoterStake: String(f.promoterStake ?? 0), promoterStakeUsd: tokensToUsdValue(f.promoterStake),
       platformContribution: String(f.platformContribution ?? 0), platformContributionUsd: tokensToUsdValue(f.platformContribution),
