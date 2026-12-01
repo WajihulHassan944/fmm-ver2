@@ -282,9 +282,10 @@ const EditMatch = ({ matchId, isShadow }) => {
       return;
     }
 
-    if (!isShadow && [formData.matchTokens, formData.pot].some((value) =>
-      String(value).trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0
-    )) {
+    const financeFields = isShadow ? [] : ['matchTokens', 'pot'].filter((field) =>
+      String(formData[field] ?? '').trim() !== ''
+    );
+    if (financeFields.some((field) => !Number.isFinite(Number(formData[field])) || Number(formData[field]) < 0)) {
       alert('Enter a non-negative amount for Match FM COINS and Pot. Use 0 for no entry cost or no prize pot.');
       return;
     }
@@ -317,8 +318,7 @@ const EditMatch = ({ matchId, isShadow }) => {
       data.append('matchDate', matchDate);
       data.append('matchTime', matchTimeEST);
       data.append('timeTba', String(formData.timeTba));
-      data.append('matchTokens', formData.matchTokens);
-      data.append('pot', formData.pot);
+      for (const field of financeFields) data.append(field, formData[field]);
     }
 
     setButtonText('Updating, please wait...');
@@ -347,7 +347,7 @@ const EditMatch = ({ matchId, isShadow }) => {
       if (response.ok) {
         const result = await response.json();
         console.log('Response received:', result);
-        if (!isShadow) {
+        if (financeFields.length) {
           const savedResponse = await fetch(`${API_BASE}/api/admin/matches/${matchId}`, {
             headers: adminHeaders(),
             cache: 'no-store',
@@ -357,7 +357,7 @@ const EditMatch = ({ matchId, isShadow }) => {
             alert('The server accepted the edit, but the saved amounts could not be verified. Reopen the fight before retrying.');
             return;
           }
-          if (['matchTokens', 'pot'].some((field) =>
+          if (financeFields.some((field) =>
             savedData.match[field] == null || Number(savedData.match[field]) !== Number(formData[field])
           )) {
             alert('The saved Match FM COINS or Pot differs from what you entered. Your inputs are still here.');
