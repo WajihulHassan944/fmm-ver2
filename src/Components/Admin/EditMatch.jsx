@@ -282,6 +282,13 @@ const EditMatch = ({ matchId, isShadow }) => {
       return;
     }
 
+    if (!isShadow && [formData.matchTokens, formData.pot].some((value) =>
+      String(value).trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0
+    )) {
+      alert('Enter a non-negative amount for Match FM COINS and Pot. Use 0 for no entry cost or no prize pot.');
+      return;
+    }
+
     const data = new FormData();
     data.append('matchId', matchId);
     data.append('matchCategory', formData.matchCategory);
@@ -340,6 +347,23 @@ const EditMatch = ({ matchId, isShadow }) => {
       if (response.ok) {
         const result = await response.json();
         console.log('Response received:', result);
+        if (!isShadow) {
+          const savedResponse = await fetch(`${API_BASE}/api/admin/matches/${matchId}`, {
+            headers: adminHeaders(),
+            cache: 'no-store',
+          }).catch(() => null);
+          const savedData = savedResponse?.ok ? await savedResponse.json().catch(() => null) : null;
+          if (!savedData?.match) {
+            alert('The server accepted the edit, but the saved amounts could not be verified. Reopen the fight before retrying.');
+            return;
+          }
+          if (['matchTokens', 'pot'].some((field) =>
+            savedData.match[field] == null || Number(savedData.match[field]) !== Number(formData[field])
+          )) {
+            alert('The saved Match FM COINS or Pot differs from what you entered. Your inputs are still here.');
+            return;
+          }
+        }
         alert('Match updated successfully!');
 
         // Everything below only fires more requests / reloads the page after
