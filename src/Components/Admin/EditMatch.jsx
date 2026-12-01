@@ -282,10 +282,10 @@ const EditMatch = ({ matchId, isShadow }) => {
       return;
     }
 
-    const financeFields = isShadow ? [] : ['matchTokens', 'pot'].filter((field) =>
-      String(formData[field] ?? '').trim() !== ''
-    );
-    if (financeFields.some((field) => !Number.isFinite(Number(formData[field])) || Number(formData[field]) < 0)) {
+    const financeFields = isShadow ? [] : ['matchTokens', 'pot'].map((field) => [
+      field, String(formData[field] ?? '').trim() || '0',
+    ]);
+    if (financeFields.some(([, amount]) => !Number.isFinite(Number(amount)) || Number(amount) < 0)) {
       alert('Enter a non-negative amount for Match FM COINS and Pot. Use 0 for no entry cost or no prize pot.');
       return;
     }
@@ -318,7 +318,7 @@ const EditMatch = ({ matchId, isShadow }) => {
       data.append('matchDate', matchDate);
       data.append('matchTime', matchTimeEST);
       data.append('timeTba', String(formData.timeTba));
-      for (const field of financeFields) data.append(field, formData[field]);
+      for (const [field, amount] of financeFields) data.append(field, amount);
     }
 
     setButtonText('Updating, please wait...');
@@ -357,8 +357,8 @@ const EditMatch = ({ matchId, isShadow }) => {
             alert('The server accepted the edit, but the saved amounts could not be verified. Reopen the fight before retrying.');
             return;
           }
-          if (financeFields.some((field) =>
-            savedData.match[field] == null || Number(savedData.match[field]) !== Number(formData[field])
+          if (financeFields.some(([field, amount]) =>
+            savedData.match[field] == null || Number(savedData.match[field]) !== Number(amount)
           )) {
             alert('The saved Match FM COINS or Pot differs from what you entered. Your inputs are still here.');
             return;
@@ -508,7 +508,7 @@ const EditMatch = ({ matchId, isShadow }) => {
 
         {!isShadow && (
           <section className="admin-edit-form-section">
-            <header><span><FaCalendarAlt /></span><div><small>Schedule & finance</small><h4>Event configuration</h4><p>Maintain the existing date, time, entry token, and prize-pot values.</p></div></header>
+            <header><span><FaCalendarAlt /></span><div><small>Schedule & finance</small><h4>Event configuration</h4><p>Set the date, time, entry cost, and prize pot. A blank amount saves as zero.</p></div></header>
             <div className="admin-edit-form-grid">
               <label><span><FaCalendarAlt /> Match date</span><input type="date" name="matchDate" value={formData.matchDate} onChange={handleChange} /></label>
               <label><span><FaClock /> Match time</span><input type="time" name="matchTime" value={formData.matchTime} onChange={handleChange} disabled={formData.timeTba} /><span className="admin-time-tba"><input type="checkbox" checked={formData.timeTba} onChange={(event) => setFormData((current) => ({ ...current, timeTba: event.target.checked, matchTime: event.target.checked ? '' : current.matchTime }))} /> TIME TBA</span></label>
