@@ -1,3 +1,4 @@
+import CurrentSiteNav from '@/Components/Home/CurrentSiteNav';
 import { getFightTimestamp, isLiveFight, isTerminalFight, resolveFightName, selectHomepageFightSlots } from '@/Utils/homepageFightSlots';
 import { normalizeWrestlingPromotion } from '@/Utils/affiliatePromotionFights';
 import { useState, useEffect, useMemo } from 'react';
@@ -236,60 +237,7 @@ const FantasyMMAdnessSite = ({ fights = [], board = [], ticker = [], upcoming = 
       <div className="fmm-site">
       <div style={{ fontFamily: '"Rajdhani", system-ui, sans-serif', background: '#07090f', overflowX: 'hidden' }}>
 
-        <div style={{ position: 'sticky', top: 0, zIndex: 60, background: 'rgba(7,9,15,.96)', borderBottom: '1px solid rgba(216,220,228,.14)', backdropFilter: 'blur(10px)' }}>
-          <div data-fmm="nav-row" style={{ maxWidth: '1320px', margin: '0 auto', padding: '0 32px', height: '76px', display: 'flex', alignItems: 'center', gap: '34px' }}>
-            <a href="#top" style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '0 0 auto' }}>
-              <img data-fmm="nav-logo" src="/site/logo.jpg" alt="Fantasy MMAdness" width="52" height="52" style={{ display: 'block', width: '52px', height: '52px', borderRadius: '9px', border: '1px solid rgba(216,220,228,.3)', objectFit: 'cover' }} />
-              <span data-fmm="nav-wordmark" style={{ fontFamily: '"Anton", sans-serif', fontSize: '19px', letterSpacing: '.04em', lineHeight: 1, color: '#fff' }}>FANTASY<span style={{ color: '#e11d2e' }}>MMADNESS</span></span>
-            </a>
-
-            <div data-fmm="nav-links" style={{ display: 'flex', alignItems: 'center', gap: '26px', fontSize: '14.5px', fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase' }}>
-              <a href="/play" style={{ color: 'rgba(255,255,255,.82)' }}>Play Now</a>
-              <a href="/how-to-play" style={{ color: 'rgba(255,255,255,.82)' }}>How to Play</a>
-              <a href="/FantasyLeagues" style={{ color: 'rgba(255,255,255,.82)' }}>Leagues</a>
-              <a href="/leaderboard" style={{ color: 'rgba(255,255,255,.82)' }}>Leaderboard</a>
-              <a href="/founder" style={{ color: 'rgba(255,255,255,.82)' }}>Founder</a>
-              <a href="/apparel" style={{ color: 'rgba(255,255,255,.82)' }}>Store</a>
-            </div>
-
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <a data-fmm="nav-signin" href="/auth" style={{ fontSize: '14px', fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: 'rgba(255,255,255,.72)', padding: '10px 4px' }}>Sign in</a>
-              <a data-fmm="nav-join" href="/auth?mode=signup&role=player" style={{ display: 'inline-flex', alignItems: 'center', height: '44px', padding: '0 22px', borderRadius: '999px', background: 'linear-gradient(96deg,#f5a623,#e11d2e)', color: '#17070a', fontFamily: '"Anton", sans-serif', fontSize: '14px', letterSpacing: '.04em', whiteSpace: 'nowrap' }}>JOIN FREE</a>
-              {/* Phone only. 44px square so it is a comfortable thumb target. */}
-              <button
-                type="button"
-                data-fmm="nav-burger"
-                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-                style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 10, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(216,220,228,.22)', color: '#fff', cursor: 'pointer', padding: 0, flex: '0 0 auto' }}
-              >
-                <span style={{ display: 'block', width: 18, height: 12, position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: 0, right: 0, top: menuOpen ? 5 : 0, height: 2, background: '#fff', borderRadius: 2, transform: menuOpen ? 'rotate(45deg)' : 'none', transition: 'all .18s ease' }} />
-                  <span style={{ position: 'absolute', left: 0, right: 0, top: 5, height: 2, background: '#fff', borderRadius: 2, opacity: menuOpen ? 0 : 1, transition: 'opacity .18s ease' }} />
-                  <span style={{ position: 'absolute', left: 0, right: 0, top: menuOpen ? 5 : 10, height: 2, background: '#fff', borderRadius: 2, transform: menuOpen ? 'rotate(-45deg)' : 'none', transition: 'all .18s ease' }} />
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Slide-down menu. Every destination the desktop nav has, plus Sign in,
-              which the phone header drops for room. Tapping any of them closes it. */}
-          {menuOpen ? (
-            <div data-fmm="mobile-menu" style={{ borderTop: '1px solid rgba(216,220,228,.14)', background: 'rgba(7,9,15,.99)', padding: '6px 14px 14px' }}>
-              {[['#fights', 'Fight Cards'], ['/how-to-play', 'How to Play'], ['/FantasyLeagues', 'Leagues'], ['/leaderboard', 'Leaderboard'], ['/apparel', 'Store'], ['/founder', 'Founder'], ['#apply', 'Apply as an Affiliate'], ['/auth', 'Sign in']].map(([href, label]) => (
-                <a
-                  key={href + label}
-                  href={href}
-                  onClick={() => setMenuOpen(false)}
-                  style={{ display: 'block', padding: '14px 4px', minHeight: 44, borderBottom: '1px solid rgba(216,220,228,.09)', color: 'rgba(255,255,255,.88)', fontSize: 15, fontWeight: 700, letterSpacing: '.03em', textTransform: 'uppercase' }}
-                >
-                  {label}
-                </a>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <CurrentSiteNav />
 
         {!apiReachable ? (
           <div
