@@ -43,6 +43,7 @@ const companyLinks = [
 ];
 
 const publicNav = [
+    { label: 'HITAI / AI SCORING', href: '/technology', icon: FaChartLine },
   { label: 'Fights', href: '/upcomingfights', icon: FaFistRaised },
   { label: 'Make Predictions', href: '/play', icon: FaBullseye },
   { label: 'Leaderboard', href: '/leaderboard', icon: FaTrophy },
@@ -359,6 +360,7 @@ const Header = () => {
   };
 
   const mobileLinks = [
+    { label: 'HITAI / AI SCORING', href: '/technology', icon: FaChartLine },
     { label: 'Contests', href: '/upcomingfights', icon: FaTrophy },
     { label: 'Make Predictions', href: '/play', icon: FaBullseye },
     { label: 'Leaderboard', href: '/leaderboard', icon: FaCrown },
@@ -465,6 +467,7 @@ const Header = () => {
         .fmm-refreshed-nav .theme-nav-link { font-weight:800; letter-spacing:.035em; text-transform:uppercase; border-radius:10px; transition:background .18s ease,color .18s ease; }
         .fmm-refreshed-nav .theme-nav-link:hover,.fmm-refreshed-nav .theme-nav-link.is-open { background:rgba(235,42,54,.15); color:#fff; }
         .fmm-refreshed-nav .theme-nav-link[href="/play"] { background:#df2634; color:#fff; padding:12px 14px; box-shadow:0 4px 20px rgba(223,38,52,.25); }
+        .fmm-refreshed-nav .theme-nav-link[href="/technology"], .fmm-refreshed-nav .theme-mobile-menu a[href="/technology"] { background:#df2634 !important; color:#fff !important; border-radius:8px; }
         .fmm-refreshed-nav .theme-nav-link[href="/play"]:hover { background:#ff3443; }
         @media(max-width:1200px) { .fmm-refreshed-nav .theme-nav-link { font-size:11px; padding:9px 6px; } }
       `}</style>
