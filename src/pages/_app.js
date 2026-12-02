@@ -474,7 +474,7 @@ function AppContent({ children }) {
   const exactMobileTab = MOBILE_APP_ROUTE_TABS[router.pathname] || null;
   const forcePrototypeExperience = Boolean(exactMobileTab);
   const isFounderRoute = ["/founder", "/about"].includes(router.pathname);
-  const isModernPublicGuide = router.pathname === '/play' || router.pathname === '/how-to-play';
+  const isModernPublicGuide = router.pathname === '/play' || router.pathname === '/how-to-play' || router.pathname === '/apparel';
   const hideLayout = router.pathname === "/technology" || isModernPublicGuide || isFounderRoute || isAdministrationRoute || isStandaloneDemoRoute
     || router.pathname.startsWith("/score")
     || router.pathname === "/" || router.pathname === "/welcome" || isModernFightDetailRoute || forcePrototypeExperience;
