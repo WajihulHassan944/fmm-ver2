@@ -108,7 +108,7 @@ const SITE_STYLES = `
 `;
 
 
-export default function CurrentSiteNav(){const [menuOpen,setMenuOpen]=useState(false);return <><style jsx global>{SITE_STYLES + '@media(max-width:1250px){[data-fmm="nav-links"]{display:none!important}[data-fmm="nav-burger"]{display:inline-flex!important}}'}</style>        <div style={{ position: 'sticky', top: 0, zIndex: 60, background: 'rgba(7,9,15,.96)', borderBottom: '1px solid rgba(216,220,228,.14)', backdropFilter: 'blur(10px)' }}>
+export default function CurrentSiteNav(){const [menuOpen,setMenuOpen]=useState(false);return <><style>{SITE_STYLES + '@media(max-width:1250px){[data-fmm="nav-links"]{display:none!important}[data-fmm="nav-burger"]{display:inline-flex!important}}'}</style>        <div style={{ position: 'sticky', top: 0, zIndex: 60, background: 'rgba(7,9,15,.96)', borderBottom: '1px solid rgba(216,220,228,.14)', backdropFilter: 'blur(10px)' }}>
           <div data-fmm="nav-row" style={{ maxWidth: '1320px', margin: '0 auto', padding: '0 32px', height: '76px', display: 'flex', alignItems: 'center', gap: '34px' }}>
             <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '0 0 auto' }}>
               <img data-fmm="nav-logo" src="/site/logo.jpg" alt="Fantasy MMAdness" width="52" height="52" style={{ display: 'block', width: '52px', height: '52px', borderRadius: '9px', border: '1px solid rgba(216,220,228,.3)', objectFit: 'cover' }} />
