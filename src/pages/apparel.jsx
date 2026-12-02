@@ -1,3 +1,4 @@
+import CurrentSiteNav from "@/Components/Home/CurrentSiteNav";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -275,11 +276,11 @@ const ApparelPage = () => {
           content="Official Fantasy MMAdness apparel, fight-night merchandise, hoodies, tees, caps, shorts, and gloves. Guest checkout is available."
         />
       </Head>
-      <main className="fmm-apparel-page-v19">
+      <div className="fmm-site" style={{background:"#07090f",fontFamily:"Rajdhani, system-ui, sans-serif"}}><CurrentSiteNav/><main className="fmm-apparel-page-v19">
         <section className="fmm-apparel-hero-v19">
           <div className="fmm-apparel-hero-copy-v19">
             <p><FaTshirt aria-hidden="true" /> Official fight gear</p>
-            <h1>Fantasy MMAdness Apparel</h1>
+            <h1>FANTASY MMADNESS APPAREL</h1>
             <span>{catalogStatus.source === "etsy" ? "Showing live products from the official Fantasy MMAdness Etsy shop. Buy buttons open the Etsy listing so price, options, and availability stay accurate." : "Products are ready to order. Players and guests can add items, enter shipping details, and submit an order without being forced to log in."}</span>
             <small className="fmm-apparel-catalog-status-v44">{catalogStatus.message}</small>
             <div className="fmm-apparel-hero-actions-v19">
@@ -290,7 +291,7 @@ const ApparelPage = () => {
             </div>
           </div>
           <figure>
-            <img src="/images/brand/fantasy-mmadness-main-logo-v23.jpg" alt="Fantasy MMAdness sticker logo" />
+            <img src="/site/logo.jpg" alt="Fantasy MMAdness sticker logo" />
           </figure>
         </section>
 
@@ -421,7 +422,7 @@ const ApparelPage = () => {
         <style jsx>{`
           .fmm-apparel-page-v19 {
             min-height: 100vh;
-            padding: 120px 20px 72px;
+            padding: 32px 20px 72px !important;
             color: #fff;
             background:
               radial-gradient(circle at 15% 10%, rgba(224, 30, 22, .30), transparent 32%),
@@ -460,7 +461,8 @@ const ApparelPage = () => {
           }
           .fmm-apparel-hero-copy-v19 h1 {
             margin: 0;
-            font-size: clamp(2.4rem, 7vw, 5.6rem);
+            font-family: Anton, sans-serif;
+            font-size: clamp(2.4rem, 5vw, 4.6rem);
             line-height: .9;
             text-transform: uppercase;
           }
@@ -512,9 +514,9 @@ const ApparelPage = () => {
           .fmm-apparel-hero-actions-v19 button,
           .fmm-apparel-grid-v19 button,
           .fmm-apparel-checkout-panel-v19 form > button {
-            color: #2b1300;
-            background: linear-gradient(180deg, #ffe06a, #efb51a);
-            border-color: rgba(255,216,85,.7);
+            color: #fff;
+            background: linear-gradient(180deg, #ef3946, #b91423);
+            border-color: #df2634;
           }
           .fmm-apparel-hero-v19 figure {
             margin: 0;
@@ -596,9 +598,9 @@ const ApparelPage = () => {
             width: 100%;
             min-height: 42px;
             padding: 0 12px;
-            color: #2b1300;
-            background: linear-gradient(180deg, #ffe06a, #efb51a);
-            border-color: rgba(255,216,85,.7);
+            color: #fff;
+            background: linear-gradient(180deg, #ef3946, #b91423);
+            border-color: #df2634;
             font-size: .72rem;
             white-space: nowrap;
           }
@@ -695,7 +697,7 @@ const ApparelPage = () => {
             .fmm-apparel-grid-v19 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
           }
           @media (max-width: 780px) {
-            .fmm-apparel-page-v19 { padding-top: 104px; }
+            .fmm-apparel-page-v19 { padding-top: 24px !important; }
             .fmm-apparel-hero-v19 { grid-template-columns: 1fr; }
             .fmm-apparel-grid-v19 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           }
@@ -707,7 +709,7 @@ const ApparelPage = () => {
             .fmm-apparel-cart-list-v19 em { grid-column: 2; }
           }
         `}</style>
-      </main>
+      </main></div>
     </>
   );
 };
