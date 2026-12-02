@@ -414,7 +414,7 @@ function AppContent({ children }) {
 
   const isAdministrationRoute = router.pathname.startsWith("/administration");
   const isAdminLoginRoute = router.pathname === "/administration/login";
-  const isHomeExperienceRoute = router.pathname === "/" || router.pathname === "/home";
+  const isHomeExperienceRoute = router.pathname === "/" || router.pathname === "/home" || router.pathname === "/technology";
   const affiliateWorkspaceRoutes = new Set([
     "/AffiliateDashboard",
     "/AffiliateProfile",
@@ -475,12 +475,12 @@ function AppContent({ children }) {
   const forcePrototypeExperience = Boolean(exactMobileTab);
   const isFounderRoute = ["/founder", "/about"].includes(router.pathname);
   const isModernPublicGuide = router.pathname === '/play' || router.pathname === '/how-to-play';
-  const hideLayout = isModernPublicGuide || isFounderRoute || isAdministrationRoute || isStandaloneDemoRoute
+  const hideLayout = router.pathname === "/technology" || isModernPublicGuide || isFounderRoute || isAdministrationRoute || isStandaloneDemoRoute
     || router.pathname.startsWith("/score")
     || router.pathname === "/" || router.pathname === "/welcome" || isModernFightDetailRoute || forcePrototypeExperience;
   const hideFooterChrome = isModernPublicGuide || isFounderRoute || isAdministrationRoute || isHomeExperienceRoute || isStandaloneDemoRoute || router.pathname.startsWith("/score") || IMMERSIVE_ROUTES.has(router.pathname);
   const showAdminChrome = isAdministrationRoute && !isAdminLoginRoute;
-  const useRouteExperienceFrame = !isModernPublicGuide && shouldUseRouteExperienceFrame(
+  const useRouteExperienceFrame = router.pathname !== "/technology" && !isModernPublicGuide && shouldUseRouteExperienceFrame(
     router.pathname,
   );
   // Product routes are one responsive app now: use the approved app shell on
