@@ -4,6 +4,7 @@ export const GROWTH_ENGINE_V2 = process.env.NEXT_PUBLIC_FMM_GROWTH_ENGINE_ENABLE
 export const GROWTH_SECTIONS = [
   { slug: 'overview', label: 'Overview' },
   { slug: 'approvals', label: 'Campaign approvals' },
+  { slug: 'outreach', label: 'Global outreach' },
   { slug: 'marketing', label: 'Marketing' },
   { slug: 'pr', label: 'Public relations' },
   { slug: 'affiliates', label: 'Affiliate recruitment' },

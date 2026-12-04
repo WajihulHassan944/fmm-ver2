@@ -24,7 +24,7 @@ test('feature defaults OFF; every department maps to the existing console', () =
   const source=fs.readFileSync(require.resolve('../src/Utils/adminFeatures.js'),'utf8').replace(/export const /g,'const ');
   const context={process:{env:{}}}; vm.createContext(context);vm.runInContext(source+';this.result={enabled:GROWTH_ENGINE_V2,sections:GROWTH_SECTIONS};',context);
   assert.equal(context.result.enabled,false);
-  assert.equal(context.result.sections.length,11);
+  assert.equal(context.result.sections.length,12);assert.ok(context.result.sections.some(s=>s.slug==="outreach"));
   assert.equal(sectionTarget('posters',context.result.sections),'marketing?view=posters');
   assert.equal(sectionTarget('untrusted',context.result.sections),'overview');
 });
