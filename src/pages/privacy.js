@@ -145,6 +145,57 @@ const PrivacyPolicy = () => (
           requires us to provide a postal address, we will do so on request.
         </p>
 
+        <h2 id="content-engine">10. FM AI Content Engine, YouTube and our social media accounts</h2>
+        <p style={{ fontSize: 9, color: '#5d5a55', marginTop: 0 }}>Section added 12/10/2026.</p>
+        <p>
+          Fantasy MMAdness LLC runs the FM AI Content Engine, an internal tool. It creates combat sports
+          posts and videos and publishes them to Fantasy MMAdness&apos;s own accounts on YouTube, Facebook,
+          Instagram, Threads, X and TikTok. Only Fantasy MMAdness staff can sign in to it. Players and
+          visitors do not use it, and it does not collect information about them.
+        </p>
+
+        <h3>Use of YouTube API Services</h3>
+        <p>
+          The Content Engine uses YouTube API Services. By authorizing it, you agree to be bound by the
+           <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a>. Google&apos;s handling of
+          information is described in the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.
+        </p>
+        <ul>
+          <li><strong>What we access.</strong> When a Fantasy MMAdness staff member connects our YouTube channel, Google allows the Content Engine to upload videos to that channel and to read basic information about it. That information is the channel&apos;s ID, name, subscriber count and video count, plus the view, like and comment counts of videos the Content Engine uploaded.</li>
+          <li><strong>How we use it.</strong> Only to upload videos a staff member has approved, to show which channel is connected, and to report how our own videos are performing. We do not use YouTube data for advertising. We do not sell it or share it with anyone other than the hosting provider that stores it for us. We do not use it to train artificial intelligence models. Our use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including its Limited Use requirements.</li>
+          <li><strong>How we store it.</strong> The Google authorization is stored encrypted on our servers and is never sent to a web browser. Statistics from YouTube are deleted automatically if they have not been refreshed for 30 days.</li>
+          <li><strong>Removing access.</strong> You can remove the Content Engine&apos;s access at any time. Use <em>Disconnect</em> in the Content Engine, which revokes the authorization at Google and immediately deletes the stored authorization, channel details and YouTube statistics. Or remove it in your Google Account&apos;s <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">third-party connections</a>, also available in <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer">Google security settings</a>. If access is removed at Google, the Content Engine deletes the stored authorization and YouTube statistics the next time it tries to use them. Statistics are deleted within 30 days in any case.</li>
+          <li><strong>What we keep.</strong> The Content Engine keeps its own record of the videos it uploaded (the YouTube link and the time it was published) so we can find our own content. You can ask us to delete that record, or anything else described here, at contact@fantasymmadnesscom.com.</li>
+        </ul>
+
+        <h3>Our other social media accounts</h3>
+        <p>
+          The Content Engine posts to our Facebook Page, our Instagram account, and our Threads, X and
+          TikTok accounts using access keys issued by each platform. The keys are kept in protected
+          server settings and are never sent to a web browser. The engine reads views, likes and comments
+          for our own posts only. The same 30-day deletion rule applies to those statistics. Each
+          platform&apos;s own privacy policy governs what that platform does with information.
+        </p>
+
+        <h3>AI processing</h3>
+        <p>
+          To choose topics, write post text, place fighter photos and create voiceovers, the Content
+          Engine sends AI model providers the following, through our hosting provider&apos;s AI service:
+        </p>
+        <ul>
+          <li>public combat sports news headlines and event information;</li>
+          <li>publicly licensed fighter photographs;</li>
+          <li>the text of our own draft posts.</li>
+        </ul>
+        <p>
+          It does not send personal information about players or visitors, and it does not send YouTube data.
+        </p>
+
+        <h3>Contact for the Content Engine</h3>
+        <p>
+          Questions and deletion requests about the Content Engine: contact@fantasymmadnesscom.com.
+        </p>
+
         <hr style={{ border: 0, borderTop: '1px solid rgba(32,31,29,.16)', margin: '22px 0 0' }} />
         <p style={{ fontSize: 9, color: '#5d5a55', textAlign: 'left', marginTop: 12 }}>
           Updated effective 8/27/2026. Written to describe how Fantasy MMAdness actually handles data.
