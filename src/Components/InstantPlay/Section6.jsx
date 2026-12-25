@@ -1,0 +1,126 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { PUBLIC_API_BASE_URL } from '@/Utils/publicApi';
+
+// Homepage position 6: FM INSTANT PLAY. The same size and shape as the fight cards, directly
+// after position 5: to its right on a computer, below it on a phone. Separate from the fights. It shows only when NEXT_PUBLIC_INSTANT_PLAY is "on" and the
+// game is open. If the game cannot be reached, nothing is shown and the rest of
+// the homepage carries on as normal.
+const ON = process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on';
+const API = PUBLIC_API_BASE_URL;
+const HOUSE = (f) => `/instant-play/img/p/${f.sport}-${(Number(f.style) || 0) % 12}.jpg`;
+const surname = (n) => String(n || '').trim().split(/\s+/).pop();
+
+// One from each sport in turn, so the first posters show all five.
+const mix = (posters, order) => {
+  const rank = new Map((order || []).map((id, i) => [id, i]));
+  const by = {};
+  posters.forEach((f) => { (by[f.sport] ||= []).push(f); });
+  const out = [];
+  for (let i = 0; i < posters.length; i += 1) Object.values(by).forEach((l) => { if (l[i]) out.push(l[i]); });
+  return out
+    .map((f, i) => [rank.has(f.id) ? rank.get(f.id) : 1000 + (f.feat ? 0 : 500) + i, f])
+    .sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 15);
+};
+
+export default function Section6() {
+  const [posters, setPosters] = useState(null);
+  const [auto, setAuto] = useState(true);
+  const [at, setAt] = useState(0);
+  const [slide, setSlide] = useState(true);
+  // PLAY NOW opens the game, which sends visitors to the existing sign-up page first.
+  // A referral code already in the address is carried along.
+  const [href, setHref] = useState('/instant-play?play=1');
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('referrer');
+    if (ref) setHref(`/instant-play?play=1&referrer=${encodeURIComponent(ref)}`);
+  }, []);
+  const box = useRef(null);
+  const held = useRef(false);
+
+  useEffect(() => {
+    if (!ON) return undefined;
+    let live = true;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAuto(false);
+    fetch(`${API}/api/instant-play/state`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { if (live && s?.cfg?.open && s.posters?.length) setPosters(mix(s.posters, s.order)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const n = posters?.length || 0;
+  useEffect(() => {
+    if (!auto || n < 2) return undefined;
+    const t = setInterval(() => { if (!document.hidden && !held.current) { setSlide(true); setAt((x) => x + 1); } }, 3200);
+    return () => clearInterval(t);
+  }, [auto, n]);
+  useEffect(() => {
+    if (!n || at < n) return undefined;
+    const t = setTimeout(() => { setSlide(false); setAt(0); }, 750);
+    return () => clearTimeout(t);
+  }, [at, n]);
+
+  // Previous and next. Using them stops the automatic turning, so the poster someone chose stays put.
+  const step = (d) => {
+    setAuto(false);
+    if (d < 0 && at === 0) { setSlide(false); setAt(n); setTimeout(() => { setSlide(true); setAt(n - 1); }, 40); return; }
+    setSlide(true); setAt((x) => Math.min(n, x + d));
+  };
+
+  if (!ON || !n) return null;
+  const now = posters[at % n];
+  const src = (f) => (f.image ? (f.image.startsWith('/') ? API + f.image : f.image) : HOUSE(f));
+  return (
+    <div className="ip6w" data-section="6" ref={box}
+      onMouseEnter={() => { held.current = true; }} onMouseLeave={() => { held.current = false; }}
+      onFocus={() => { held.current = true; }} onBlur={() => { held.current = false; }}>
+      <style>{CSS}</style>
+      <a className="ip6" href={href} aria-label="Play now. Open FM Instant Play">
+        <span className="ip6p" aria-hidden="true">
+          <span className="ip6k" style={{ '--at': at, transition: slide ? 'transform .6s ease' : 'none' }}>
+            {[...posters, ...posters.slice(0, 2)].map((f, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <span className="ip6i" key={`${f.id}-${i}`}><img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} /><em>{surname(f.a)} vs {surname(f.b)}</em></span>
+            ))}
+          </span>
+          <b className="ip6n" title="Homepage slot 6">6</b>
+        </span>
+        <span className="ip6t">
+          <small>All five sports · Past fights</small>
+          <strong>FM INSTANT PLAY</strong>
+          <span className="ip6f">
+            <span><em>NO WAITING. JUST PLAY.</em><i>Predict a hidden fight. Results right away.</i></span>
+            <u>PLAY NOW</u>
+          </span>
+        </span>
+      </a>
+      <span className="ip6c" role="group" aria-label={`Fight posters. Showing ${now.a} versus ${now.b}`}>
+        <button type="button" className="ip6a" onClick={() => step(-1)} aria-label="Previous poster"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 2 5 10l8 8" /></svg></button>
+        <button type="button" className="ip6a ip6h" onClick={() => setAuto((x) => !x)} aria-label={`${auto ? 'Pause' : 'Start'} poster rotation`}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={auto ? 'M4 2h4v16H4zM12 2h4v16h-4z' : 'M5 2l12 8-12 8z'} /></svg></button>
+        <button type="button" className="ip6a" onClick={() => step(1)} aria-label="Next poster"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 2 8 8-8 8" /></svg></button>
+      </span>
+    </div>
+  );
+}
+
+const CSS = `
+.ip6w{position:relative;display:flex;min-width:0;border:1px solid #d3101f;border-radius:14px;overflow:hidden;background:linear-gradient(168deg,rgba(211,16,31,.2),rgba(11,14,24,.7))}
+.ip6{display:flex;flex-direction:column;flex:1;min-width:0;color:#fff;text-decoration:none}.ip6w:hover{border-color:#ff3344}
+.ip6:focus-visible{outline:3px solid #fff;outline-offset:-4px;border-radius:14px}
+.ip6p{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#0b0e18}.ip6k{display:flex;height:100%;transform:translateX(calc(var(--at)*-50%))}
+.ip6i{flex:0 0 50%;position:relative;height:100%;border-right:2px solid #0b0e18;box-sizing:border-box}.ip6i img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.ip6i em{position:absolute;inset:0 0 auto;padding:9px 34px 20px 10px;background:linear-gradient(#0a0204e0,#0a020400);font:700 14.5px/1.2 Rajdhani,"Segoe UI",sans-serif;color:#fff}
+.ip6n{position:absolute;top:11px;right:11px;width:26px;height:26px;border-radius:50%;background:rgba(11,14,24,.82);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.ip6t{display:flex;flex-direction:column;flex:1;padding:17px 18px 18px}
+.ip6t small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:6px}
+.ip6t strong{font:400 23px/1.1 'Anton',sans-serif;margin-bottom:14px}
+.ip6f{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:13px;border-top:1px solid rgba(216,220,228,.14)}
+.ip6f>span{flex:1 1 150px;min-width:0}.ip6f em{display:block;font:400 19px/1.2 'Anton',sans-serif;color:#f2b544}.ip6f i{display:block;font-style:normal;font-size:13px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.72);margin-top:5px}
+.ip6f u{text-decoration:none;display:inline-flex;align-items:center;height:46px;padding:0 24px;border-radius:999px;background:linear-gradient(135deg,#ff3344,#b80b18);color:#fff;font:400 15px/1 'Anton',sans-serif;letter-spacing:.05em;box-shadow:0 0 22px #d3101f80}
+.ip6c{position:absolute;inset:0 0 auto;aspect-ratio:16/9;display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:0 10px 10px;box-sizing:border-box;pointer-events:none}
+html body .ip6w[data-section] button.ip6a.ip6a.ip6a:not(#_){pointer-events:auto;position:relative;width:44px;height:44px;min-width:0;min-height:0;padding:0;margin:0;border:1px solid rgba(255,255,255,.35);border-radius:50%!important;background:rgba(11,14,24,.82)!important;box-shadow:none;cursor:pointer;display:grid;place-items:center}
+html body .ip6w[data-section] button.ip6h.ip6h.ip6h:not(#_){background:#d3101f!important;border-color:#d3101f}
+.ip6a svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ip6h svg{fill:#fff;stroke:none}.ip6a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:700px){.ip6w{min-height:420px}}
+@media(prefers-reduced-motion:reduce){.ip6k{transition:none!important}}
+`;

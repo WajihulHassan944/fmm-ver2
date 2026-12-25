@@ -1,4 +1,5 @@
 import CurrentSiteNav from '@/Components/Home/CurrentSiteNav';
+import Section6 from '@/Components/InstantPlay/Section6';
 import { getFightTimestamp, isLiveFight, isTerminalFight, resolveFightName, selectHomepageFightSlots } from '@/Utils/homepageFightSlots';
 import { normalizeWrestlingPromotion } from '@/Utils/affiliatePromotionFights';
 import { useState, useEffect, useMemo } from 'react';
@@ -375,6 +376,7 @@ const FantasyMMAdnessSite = ({ fights = [], board = [], ticker = [], upcoming = 
                   </div>
                 </div>
               ))}
+              <Section6 />
               {fights.length > 0 ? (
                 <div data-fmm="sport-router" style={{ gridColumn: '1 / -1', border: '1px solid rgba(245,166,35,.4)', borderRadius: 14, padding: '24px 26px', background: 'linear-gradient(168deg,rgba(245,166,35,.09),rgba(11,14,24,.7))', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '20px 26px' }}>
                   <div style={{ flex: '1 1 280px', minWidth: 0 }}>

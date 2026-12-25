@@ -17,7 +17,7 @@ const Membership = ({ email }) => {
 
     const fetchUserDetails = async () => {
       try {
-        const response = await fetch(`https://fantasymmadness-game-server-three.vercel.app/user/${email}`);
+        const response = await fetch(`https://fantasymmadness-game-server-three-taupe.vercel.app/user/${email}`);
         if (response.ok) {
           const data = await response.json();
           const { firstName, lastName, profileUrl , _id } = data;
@@ -41,7 +41,7 @@ const Membership = ({ email }) => {
 const handleSelectPlan = async (plan) => {
     if (plan === 'free') {
         try {
-            const response = await fetch(`https://fantasymmadness-game-server-three.vercel.app/user/${email}/subscribe`, {
+            const response = await fetch(`https://fantasymmadness-game-server-three-taupe.vercel.app/user/${email}/subscribe`, {
                 method: 'POST',
                 headers: userHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ plan: 'Free' }),
@@ -49,7 +49,11 @@ const handleSelectPlan = async (plan) => {
 
             if (response.ok) {
                 toast.success('You have successfully subscribed to the Free membership plan.');
-                const next = String(router.query.next || router.query.returnTo || '').trim();
+                let next = String(router.query.next || router.query.returnTo || '').trim();
+                // A customer who chose FM INSTANT PLAY and came back through the email link still returns to it.
+                if (!next && process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on') {
+                  try { const waiting = JSON.parse(localStorage.getItem('fmip-next') || 'null'); if (waiting && Date.now() - waiting.at < 86400000) next = '/instant-play'; } catch { /* nothing waiting */ }
+                }
                 const safeNext = next.startsWith('/') && !next.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(next);
                 window.location.assign(safeNext ? next : '/UserDashboard');
 

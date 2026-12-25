@@ -87,11 +87,22 @@ const getSafeNextPath = (value, fallback) => {
   return candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : fallback;
 };
 
+// A customer who came from FM INSTANT PLAY and opened the link in the verification email still goes back to the game.
+const instantPlayReturn = (query) => {
+  if (process.env.NEXT_PUBLIC_INSTANT_PLAY !== 'on' || queryValue(query.verified) !== '1') return '';
+  try {
+    const waiting = JSON.parse(localStorage.getItem('fmip-next') || 'null');
+    return waiting && Date.now() - waiting.at < 86400000 ? '/instant-play' : '';
+  } catch { return ''; }
+};
+
 const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const [mode, setMode] = useState(initialMode || 'login');
   const [role, setRole] = useState(initialRole || 'player');
+  // Customers sent here by FM INSTANT PLAY only ever need a player account, so they are not shown the other two.
+  const [fromGame, setFromGame] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [playerForm, setPlayerForm] = useState(playerInitialState);
   const [affiliateForm, setAffiliateForm] = useState(affiliateInitialState);
@@ -116,8 +127,10 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
     const requestedMode = queryValue(router.query.mode) === 'signup' ? 'signup' : 'login';
     const requestedRole = queryValue(router.query.role);
     setMode(initialMode || requestedMode);
-    setRole(initialRole || (roles.some((item) => item.id === requestedRole) ? requestedRole : 'player'));
-  }, [initialMode, initialRole, router.isReady, router.query.mode, router.query.role]);
+    const game = process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on' && (String(queryValue(router.query.next) || '').split(/[?#]/)[0] === '/instant-play' || !!instantPlayReturn(router.query));
+    setFromGame(game);
+    setRole(game ? 'player' : initialRole || (roles.some((item) => item.id === requestedRole) ? requestedRole : 'player'));
+  }, [initialMode, initialRole, router.isReady, router.query]);
 
   useEffect(() => {
     setRecaptchaToken('');
@@ -162,7 +175,7 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
   };
 
   const navigateAfterAuth = (fallback) => {
-    let pathname = getSafeNextPath(router.query.next || router.query.returnTo, fallback);
+    let pathname = getSafeNextPath(router.query.next || router.query.returnTo || (fallback === '/UserDashboard' ? instantPlayReturn(router.query) : ''), fallback);
     if (redirectTo?.type === 'view-thread' && redirectTo.threadId) pathname = `/threads/${redirectTo.threadId}`;
     if (redirectTo?.type === 'create-thread') pathname = '/create-thread';
     const query = {};
@@ -447,9 +460,9 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
             </div>}
             <div className="xp-auth-art-copy">
               <Link href="/" className="xp-auth-logo"><img src="/images/brand/fantasy-mmadness-main-logo-v23.jpg" alt="Fantasy MMAdness" /></Link>
-              <p className="xp-eyebrow">One account portal</p>
+              <p className="xp-eyebrow">{fromGame ? 'Player account' : 'One account portal'}</p>
               <h1>Step inside the <span>fight room.</span></h1>
-              <p>Players predict. Affiliates build leagues. Sponsors own meaningful fight-night moments. Choose your role and continue in one consistent experience.</p>
+              <p>{fromGame ? 'Make your picks, beat the score and climb the leaderboard. This account is for players.' : 'Players predict. Affiliates build leagues. Sponsors own meaningful fight-night moments. Choose your role and continue in one consistent experience.'}</p>
               <div className="xp-auth-proof">
                 <div><FaShieldAlt /><span><strong>Secure access</strong><small>Role-aware login</small></span></div>
                 <div><FaTrophy /><span><strong>One platform</strong><small>Multiple fight journeys</small></span></div>
@@ -470,11 +483,11 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
                 <p>{mode === 'login' ? selectedRole.loginCopy : 'The same production account workflows remain connected behind the redesigned interface.'}</p>
               </div>
 
-              <div className="xp-auth-role-switcher" role="tablist" aria-label="Account type">
+              {!fromGame && <div className="xp-auth-role-switcher" role="tablist" aria-label="Account type">
                 {roles.map(({ id, label, icon: Icon }) => (
                   <button type="button" className={role === id ? 'is-active' : ''} onClick={() => updateRouteState(mode, id)} key={id}><Icon /><span>{label}</span></button>
                 ))}
-              </div>
+              </div>}
 
               {completionCard ? (
                 <div className="xp-auth-completion-card">

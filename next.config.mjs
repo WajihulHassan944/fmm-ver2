@@ -36,6 +36,20 @@ const nextConfig = {
     ],
   },
 
+  // FM INSTANT PLAY. The one switch is NEXT_PUBLIC_INSTANT_PLAY. Anything but "on" sends every game address home.
+  async redirects() {
+    return process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on' ? [] : [
+      { source: '/instant-play', destination: '/', permanent: false },
+      { source: '/instant-play/:path*', destination: '/', permanent: false },
+    ];
+  },
+  async rewrites() {
+    return process.env.NEXT_PUBLIC_INSTANT_PLAY !== 'on' ? [] : [
+      { source: '/instant-play', destination: '/instant-play/index.html' },
+      { source: '/instant-play/owner', destination: '/instant-play/owner.html' },
+    ];
+  },
+
   async headers() {
     return [
       {
