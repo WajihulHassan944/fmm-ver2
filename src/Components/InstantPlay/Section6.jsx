@@ -41,7 +41,10 @@ export default function Section6() {
     if (!ON) return undefined;
     let live = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAuto(false);
-    fetch(`${API}/api/instant-play/state`)
+    // While the game is private the server answers signed-in testers only; for everyone else nothing is shown.
+    let token = '';
+    try { token = window.localStorage.getItem('authToken') || ''; } catch { /* private window */ }
+    fetch(`${API}/api/instant-play/state`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => { if (live && s?.cfg?.open && s.posters?.length) setPosters(mix(s.posters, s.order)); })
       .catch(() => {});
