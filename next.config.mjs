@@ -1,9 +1,11 @@
 /** @type {import('next').NextConfig} */
-// FM INSTANT PLAY: only the private preview of the fm-instant-play branch turns itself on. The live site needs NEXT_PUBLIC_INSTANT_PLAY=on.
+// FM INSTANT PLAY: only the private preview of the fm-instant-play branch turns itself on. This is the launch version: promoted to the live site, position 6 is on. NEXT_PUBLIC_INSTANT_PLAY=off switches it off.
 if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'fm-instant-play') {
   process.env.NEXT_PUBLIC_INSTANT_PLAY ||= 'on';
   process.env.NEXT_PUBLIC_API_BASE_URL ||= 'https://fantasymmadness-game-server-three-taupe.vercel.app';
 }
+
+if (process.env.VERCEL_ENV === 'production') process.env.NEXT_PUBLIC_INSTANT_PLAY ||= 'on';
 
 const nextConfig = {
   reactStrictMode: true,
