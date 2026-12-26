@@ -29,7 +29,7 @@ async function sendDraft() { const e = S.active; if (!e || e.phase !== 'card' ||
 if (!OWNER) {
   save = () => { const e = S.active; if (e?.phase === 'card') { store.set(DRAFT, JSON.stringify({ id: e.id, picks: e.picks, cur: e.cur })); clearTimeout(draftTimer); draftTimer = setTimeout(sendDraft, 900); } purse(); return true; };
   addEventListener('online', sendDraft);
-  health = () => ({ ok: true, why: '', errs: [], te: '', max: 0 }); eligible = (S, k) => pool(S, k); typicalOf = k => NET.typical[k] || SPORTS[k].typical;
+  health = () => ({ ok: true, why: '', errs: [], te: '', max: 0 }); eligible = (S, k) => pool(S, k).filter(f => f.ready !== false); typicalOf = k => NET.typical[k] || SPORTS[k].typical;
   fightOf = (S, id) => [S.active, ...S.entries].find(e => e?.fight && e.fightId === id)?.fight || S.added.find(f => f.id === id);
   openVault = (S, f, id) => { const e = [S.active, ...S.entries].find(x => x?.id === id); if (!e?.proof) fail('RESULT_LOCKED', 'Results stay sealed until your card is locked.'); return e.proof.off; };
   samples = () => []; allPlays = () => NET.recent.map(p => ({ ...p, mode: 'free' })); offerFor = () => ({ f: { id: '' } }); termsOf = () => ({ target: 0, ...NET.offer });

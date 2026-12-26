@@ -21,10 +21,15 @@ function guard(fn) { try { return fn(); } catch (e) { if (e.code) { save(); toas
 /* ---------- posters ---------- */
 const BIG = { 'André the Giant': ['', 'André the Giant'], 'Buakaw Por. Pramuk': ['', 'Buakaw'], 'The Undertaker': ['The', 'Undertaker'] };
 const split = n => BIG[n] || (p => [p.slice(0, -1).join(' '), p.at(-1)])(String(n).trim().split(/\s+/));
-function posterImg(f) { return `<img alt="" loading="lazy" data-f="${esc(f.id)}" src="${esc((!f.broken && f.image) || drawn(f))}">`; }
+/* Picture order: the owner's own poster, then both fighters' photos from the registry over the arena, then the house artwork. */
+const cutout = u => /res\.cloudinary\.com/.test(u) ? u.replace('/upload/', '/upload/c_thumb,g_face,z_0.32,w_420,h_560/f_auto,q_auto:good/') : u;
+const isDuo = f => !!(f.pa && f.pb && (f.broken || !f.image));
+const houseImg = f => `<img alt="" loading="lazy" data-f="${esc(f.id)}" src="${esc((!f.broken && f.image) || drawn(f))}">`;
+const posterImg = f => isDuo(f) ? `<span class="duo">${[f.pa, f.pb].map(u => `<img alt="" loading="lazy" decoding="async" data-f="${esc(f.id)}" src="${esc(cutout(u))}">`).join('')}</span>` : houseImg(f);
+/* Posters are for browsing only. Tapping one opens its details; the PLAY NOW button is the only way into a challenge. */
 function poster(f, tag = 'button', isNew) {
-  const nm = (n, pre) => { const [a, b] = split(n); return `<i>${pre}${esc(a)}&nbsp;</i><span style="font-size:${Math.min(18, 148 / Math.max(5, b.length)).toFixed(1)}cqw">${esc(b)}</span>`; };
-  return `<${tag} class="poster" ${tag === 'button' ? `type="button" data-do="poster" data-id="${esc(f.id)}" aria-label="${esc(f.a)} versus ${esc(f.b)}. Play a mystery ${SPORTS[f.sport].name} challenge."` : ''}>${posterImg(f)}<span class="sp">${SPORTS[f.sport].name}</span>${isNew ? `<span class="new">${isNew === true ? 'New' : isNew}</span>` : ''}<span class="nm"><u><img src="/instant-play/img/logo.webp" alt="">Predict the fight</u>${nm(f.a, '')}${nm(f.b, 'vs ')}<em>${[f.date, f.venue].filter(x => x && !/not recorded/i.test(x)).map(esc).join('<br>')}</em>${tag === 'button' ? '<strong>Play challenge</strong>' : ''}</span></${tag}>`;
+  const nm = (n, pre) => { const [a, b] = split(n); return `<i>${pre}${esc(a)}&nbsp;</i><span style="font-size:${Math.min(18, 148 / Math.max(5, b.length)).toFixed(1)}cqw">${esc(b)}</span>`; }, wait = f.ready === false ? f.label || 'Coming Soon' : '';
+  return `<${tag} class="poster${wait ? ' wait' : ''}" ${tag === 'button' ? `type="button" data-do="facts" data-id="${esc(f.id)}" aria-label="${esc(f.a)} versus ${esc(f.b)}, ${SPORTS[f.sport].name}.${wait ? ` ${wait}.` : ''} Fight details"` : ''}>${posterImg(f)}<span class="sp">${SPORTS[f.sport].name}</span>${wait || isNew ? `<span class="new">${wait || (isNew === true ? 'New' : isNew)}</span>` : ''}<span class="nm"><u><img src="/instant-play/img/logo.webp" alt="">Predict the fight</u>${nm(f.a, '')}${nm(f.b, 'vs ')}<em>${[f.date, f.venue].filter(x => x && !/not recorded/i.test(x)).map(esc).join('<br>')}</em></span></${tag}>`;
 }
 const sponsor = place => S.sponsors ? `<div class="spon"><b>Sponsor space</b><span>${place}</span></div>` : '';
 

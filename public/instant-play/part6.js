@@ -1,6 +1,6 @@
 /* Part 6: ranks, achievements, leaderboards, rewards and achievements.
    Loaded after app.js and owner.js. Uses their helpers and never contacts a server. */
-const SURPRISE = 'The fights displayed in our library showcase previous combat sports events. Your Instant Play challenge will be randomly selected from your chosen combat sport. Every challenge is a new opportunity to test your prediction skills.';
+const SURPRISE = 'The fights displayed in our library showcase previous combat sports events. Your mystery fight will be randomly selected from your chosen combat sport. Every challenge is a new opportunity to test your prediction skills.';
 const SPORT_ART = { boxing: '50% 12%', mma: '50% 15%', kickboxing: '30% 20%', bareknuckle: '50% 20%', wrestling: '50% 30%' };
 const statNames = k => SPORTS[k].stats.map(x => x[1].toLowerCase()).join(', ');
 const waitingDialog = () => { dlg.innerHTML = `<div class="dl"><h2>You already have a fight waiting</h2><p>Finish your ${SPORTS[S.active.sport].name} challenge first. One challenge runs at a time, and it cannot be swapped.</p><div class="row"><button class="btn gold" data-do="gochal">Resume my challenge</button><button class="btn line" data-do="close">Keep browsing</button></div></div>`; if (!dlg.open) dlg.showModal(); };
@@ -64,7 +64,7 @@ function sportRules(sport, tapped) {
 Object.assign(ACT, {
   poster: d => { load(); S.active ? waitingDialog() : sportRules(fightOf(S, d.id).sport, fightOf(S, d.id)); },
   playsport: d => { load(); S.active ? waitingDialog() : sportRules(d.id); },
-  playnow: () => { load(); if (S.active) return waitingDialog(); dlg.innerHTML = `<div class="dl"><h2>Which sport?</h2><p>We will pick a surprise fight from it.</p><div class="picksp">${Object.entries(SPORTS).map(([k, v]) => `<button class="btn" data-do="playsport" data-id="${k}">${v.name}</button>`).join('')}</div><div><button class="btn line" data-do="close">Not now</button></div></div>`; dlg.showModal(); },
+  playnow: () => { load(); if (S.active) return waitingDialog(); dlg.innerHTML = `<div class="dl"><h2>Choose your sport</h2><p>Your mystery fight comes from the sport you pick.</p><div class="picksp">${Object.entries(SPORTS).map(([k, v]) => { const on = cfg().open && cfg().sports[k] && eligible(S, k).length; return `<div class="ps"><button class="btn" data-do="playsport" data-id="${k}" ${on ? '' : 'disabled'} style="background-image:linear-gradient(#0a020420,#0a0204e6),url(/instant-play/img/sport-${k}.jpg);background-position:0 0,${SPORT_ART[k]}">${v.name}${on ? '' : '<small>No challenges available right now</small>'}</button>${on ? '' : `<a class="plink" href="#practice-${k}">Practice ${v.name} for free</a>`}</div>`; }).join('')}</div><div><button class="btn line" data-do="close">Not now</button></div></div>`; dlg.showModal(); },
   deal: d => { try { assign(S, d.id || null, Math.random, d.sport); save(); dlg.close(); go('challenge'); } catch (e) { save(); dlg.innerHTML = `<div class="dl"><h2>No fight to deal right now</h2><p>${esc(e.message)}</p><div class="row"><button class="btn" data-do="close">Close</button></div></div>`; } },
   libsport: d => { libState.sport = d.id; $$('.chips button').forEach(b => b.ariaPressed = b.dataset.id === d.id); libList(); },
   boardsport: d => { UI.board = d.id; const y = scrollY; route(); scrollTo(0, y); },

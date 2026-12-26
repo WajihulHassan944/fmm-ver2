@@ -11,6 +11,8 @@ const HOUSE = (f) => `/instant-play/img/p/${f.sport}-${(Number(f.style) || 0) % 
 // Shown on the private test site before a tester signs in. No fights are named.
 const SPORTS = [['boxing', 'Boxing'], ['mma', 'MMA'], ['kickboxing', 'Kickboxing'], ['bareknuckle', 'Bare Knuckle'], ['wrestling', 'Pro Wrestling']];
 const TEASER = SPORTS.map(([sport, title]) => ({ id: `sport-${sport}`, sport, style: 0, title, a: '', b: '' }));
+// Fighter photos from the registry, framed the same way as inside the game.
+const cutout = (u) => u.replace('/upload/', '/upload/c_thumb,g_face,z_0.32,w_420,h_560/f_auto,q_auto:good/');
 const label = (f) => f.title || `${surname(f.a)} vs ${surname(f.b)}`;
 const surname = (n) => String(n || '').trim().split(/\s+/).pop();
 
@@ -31,6 +33,7 @@ export default function Section6() {
   const [auto, setAuto] = useState(true);
   const [at, setAt] = useState(0);
   const [slide, setSlide] = useState(true);
+  const [broken, setBroken] = useState({});
   // PLAY NOW opens the game, which sends visitors to the existing sign-up page first.
   // A referral code already in the address is carried along.
   const [href, setHref] = useState('/instant-play?play=1');
@@ -50,7 +53,7 @@ export default function Section6() {
     try { token = window.localStorage.getItem('authToken') || ''; } catch { /* private window */ }
     fetch(`${API}/api/instant-play/state`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
       .then((r) => { if (live && (r.status === 401 || (r.status === 403 && token))) setPosters(TEASER); return r.ok ? r.json() : null; })
-      .then((s) => { if (live && s?.cfg?.open && s.posters?.length) setPosters(mix(s.posters, s.order)); })
+      .then((s) => { const open = (s?.posters || []).filter((f) => f.ready !== false); if (live && s?.cfg?.open && open.length) setPosters(mix(open, s.order)); })
       .catch(() => {});
     return () => { live = false; };
   }, []);
@@ -85,9 +88,11 @@ export default function Section6() {
       <a className="ip6" href={href} aria-label="Play now. Open FM Instant Play">
         <span className="ip6p" aria-hidden="true">
           <span className="ip6k" style={{ '--at': at, transition: slide ? 'transform .6s ease' : 'none' }}>
+            {/* eslint-disable @next/next/no-img-element */}
             {[...posters, ...posters.slice(0, 2)].map((f, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <span className="ip6i" key={`${f.id}-${i}`}><img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} /><em>{label(f)}</em></span>
+              <span className="ip6i" key={`${f.id}-${i}`}>{!f.image && f.pa && f.pb && !broken[f.id]
+                ? <span className="ip6d">{[f.pa, f.pb].map((u) => <img key={u} alt="" loading="lazy" decoding="async" src={cutout(u)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} />)}</span>
+                : <img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} />}<em>{label(f)}</em></span>
             ))}
           </span>
           <b className="ip6n" title="Homepage slot 6">6</b>
@@ -116,7 +121,8 @@ const CSS = `
 .ip6:focus-visible{outline:3px solid #fff;outline-offset:-4px;border-radius:14px}
 .ip6p{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#0b0e18}.ip6k{display:flex;height:100%;transform:translateX(calc(var(--at)*-50%))}
 .ip6i{flex:0 0 50%;position:relative;height:100%;border-right:2px solid #0b0e18;box-sizing:border-box}.ip6i img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
-.ip6i em{position:absolute;inset:0 0 auto;padding:9px 34px 20px 10px;background:linear-gradient(#0a0204e0,#0a020400);font:700 14.5px/1.2 Rajdhani,"Segoe UI",sans-serif;color:#fff}
+.ip6i .ip6d{position:absolute;inset:0;isolation:isolate;background:radial-gradient(80% 60% at 50% 40%,#ff2a3c80,transparent 75%),url(/instant-play/img/arena.jpg) 50% 0/cover #0a0204}.ip6i .ip6d img{position:absolute;top:13%;width:68%;height:88%;object-position:50% 0}.ip6d img:first-child{left:-10%;z-index:1}.ip6d img:last-child{right:-10%}
+.ip6i em{z-index:2;position:absolute;inset:0 0 auto;padding:9px 34px 20px 10px;background:linear-gradient(#0a0204e0,#0a020400);font:700 14.5px/1.2 Rajdhani,"Segoe UI",sans-serif;color:#fff}
 .ip6n{position:absolute;top:11px;right:11px;width:26px;height:26px;border-radius:50%;background:rgba(11,14,24,.82);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
 .ip6t{display:flex;flex-direction:column;flex:1;padding:17px 18px 18px}
 .ip6t small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:6px}
