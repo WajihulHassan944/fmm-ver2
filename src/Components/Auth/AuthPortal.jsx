@@ -103,6 +103,9 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
   const [role, setRole] = useState(initialRole || 'player');
   // Customers sent here by FM INSTANT PLAY only ever need a player account, so they are not shown the other two.
   const [fromGame, setFromGame] = useState(false);
+  // The private FM INSTANT PLAY test address is not registered with Google, so its button could only fail there. Email and password work.
+  const [googleOff, setGoogleOff] = useState(false);
+  useEffect(() => { setGoogleOff(process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on' && window.location.hostname.startsWith('part6.')); }, []);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [playerForm, setPlayerForm] = useState(playerInitialState);
   const [affiliateForm, setAffiliateForm] = useState(affiliateInitialState);
@@ -214,7 +217,7 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
       if (role === 'player') {
         const result = await dispatch(loginUser(loginForm)).unwrap();
         const loggedInUser = result?.user || await dispatch(fetchUser(result.token)).unwrap();
-        if (loggedInUser?.currentPlan === 'None') {
+        if (loggedInUser?.currentPlan === 'None' && !fromGame) {
           setMembershipEmail(loggedInUser.email || loginForm.email);
         } else {
           toast.success('Welcome back to the fight room.');
@@ -398,7 +401,7 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
       } else {
         localStorage.setItem('authToken', accessToken);
         const account = await dispatch(fetchUser(accessToken)).unwrap();
-        if (account?.currentPlan === 'None') setMembershipEmail(account.email);
+        if (account?.currentPlan === 'None' && !fromGame) setMembershipEmail(account.email);
         else navigateAfterAuth('/UserDashboard');
       }
     } catch (error) {
@@ -523,7 +526,8 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
                   {role !== 'sponsor' && <button type="button" className="xp-auth-inline-action" onClick={() => setForgotPassword(true)}>Forgot password?</button>}
                   {role === 'player' && <button type="button" className="xp-auth-inline-action" disabled={resendingVerification} onClick={() => resendPlayerVerification(loginForm.email)}>{resendingVerification ? 'Sending…' : 'Need a new verification email?'}</button>}
                   <button type="submit" className="theme-btn theme-btn-primary xp-auth-submit" disabled={isSubmitting}>{isSubmitting ? 'Opening your corner...' : role === 'sponsor' ? 'Open sponsor profile' : `Login as ${selectedRole.label}`} <FaArrowRight /></button>
-                  {role !== 'sponsor' && (
+                  {googleOff && role !== 'sponsor' && <p>On this private test site, sign in with your email and password. If you usually use Google, choose “Forgot password?” once to set a password for the same account.</p>}
+                  {role !== 'sponsor' && !googleOff && (
                     <div className="xp-auth-google"><span>or continue with Google</span><GoogleLogin onSuccess={handleGoogleSuccess} onError={() => toast.error('Google authentication was cancelled.')} theme="filled_black" shape="rectangular" width="100%" /></div>
                   )}
                 </form>
@@ -550,7 +554,7 @@ const AuthPortal = ({ initialMode, initialRole, onSuccess, redirectTo }) => {
                     <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: '#f2b544', textDecoration: 'underline' }}>Terms of Use</a>.
                   </p>
                   <button type="submit" className="theme-btn theme-btn-primary xp-auth-submit" disabled={isSubmitting}>{isSubmitting ? 'Creating account...' : 'Create player account'} <FaArrowRight /></button>
-                  <div className="xp-auth-google"><span>or create with Google</span><GoogleLogin onSuccess={handleGoogleSuccess} onError={() => toast.error('Google authentication was cancelled.')} theme="filled_black" shape="rectangular" width="100%" /></div>
+                  <div className="xp-auth-google" hidden={googleOff}><span>or create with Google</span><GoogleLogin onSuccess={handleGoogleSuccess} onError={() => toast.error('Google authentication was cancelled.')} theme="filled_black" shape="rectangular" width="100%" /></div>
                 </form>
               ) : role === 'affiliate' ? (
                 <form className="xp-auth-form xp-auth-signup-form" onSubmit={handleAffiliateSignup}>

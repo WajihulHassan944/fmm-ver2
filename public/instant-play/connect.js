@@ -39,7 +39,7 @@ if (!OWNER) {
 
   /* ---------- signing in with the existing FANTASY MMADNESS account ---------- */
   /* Visitors go straight to the website's own registration and sign-in page. What they chose waits on this device until they are back. */
-  const REF = new URLSearchParams(location.search).get('referrer'), known = () => store.get('fmip-known') === '1';
+  const REF = new URLSearchParams(location.search).get('referrer'), known = () => store.get('fmip-known') === '1' || location.hostname.startsWith('part6.'); // private testers already have an account
   signIn = (sport, tapped, kind = 'play') => { store.set('fmip-next', JSON.stringify({ kind, sport: sport || '', id: tapped?.id || '', at: Date.now() })); location.href = `/auth?mode=${known() ? 'login' : 'signup'}&role=player&next=${encodeURIComponent('/instant-play')}${REF ? '&referrer=' + encodeURIComponent(REF) : ''}`; };
   whoLabel = w => w === 'You' && NET.me ? `${NET.me.who} (you)` : w;
   const pn0 = ACT.playnow; ACT.playnow = d => NET.signedIn ? pn0(d) : signIn();

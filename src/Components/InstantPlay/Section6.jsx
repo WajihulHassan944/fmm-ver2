@@ -8,6 +8,10 @@ import { PUBLIC_API_BASE_URL } from '@/Utils/publicApi';
 const ON = process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on';
 const API = PUBLIC_API_BASE_URL;
 const HOUSE = (f) => `/instant-play/img/p/${f.sport}-${(Number(f.style) || 0) % 12}.jpg`;
+// Shown on the private test site before a tester signs in. No fights are named.
+const SPORTS = [['boxing', 'Boxing'], ['mma', 'MMA'], ['kickboxing', 'Kickboxing'], ['bareknuckle', 'Bare Knuckle'], ['wrestling', 'Pro Wrestling']];
+const TEASER = SPORTS.map(([sport, title]) => ({ id: `sport-${sport}`, sport, style: 0, title, a: '', b: '' }));
+const label = (f) => f.title || `${surname(f.a)} vs ${surname(f.b)}`;
 const surname = (n) => String(n || '').trim().split(/\s+/).pop();
 
 // One from each sport in turn, so the first posters show all five.
@@ -41,11 +45,11 @@ export default function Section6() {
     if (!ON) return undefined;
     let live = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAuto(false);
-    // While the game is private the server answers signed-in testers only; for everyone else nothing is shown.
+    // While the game is private the server answers signed-in testers only; anyone signed out sees the five sports, and PLAY NOW asks them to sign in.
     let token = '';
     try { token = window.localStorage.getItem('authToken') || ''; } catch { /* private window */ }
     fetch(`${API}/api/instant-play/state`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => { if (live && (r.status === 401 || (r.status === 403 && token))) setPosters(TEASER); return r.ok ? r.json() : null; })
       .then((s) => { if (live && s?.cfg?.open && s.posters?.length) setPosters(mix(s.posters, s.order)); })
       .catch(() => {});
     return () => { live = false; };
@@ -83,7 +87,7 @@ export default function Section6() {
           <span className="ip6k" style={{ '--at': at, transition: slide ? 'transform .6s ease' : 'none' }}>
             {[...posters, ...posters.slice(0, 2)].map((f, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <span className="ip6i" key={`${f.id}-${i}`}><img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} /><em>{surname(f.a)} vs {surname(f.b)}</em></span>
+              <span className="ip6i" key={`${f.id}-${i}`}><img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} /><em>{label(f)}</em></span>
             ))}
           </span>
           <b className="ip6n" title="Homepage slot 6">6</b>
@@ -97,7 +101,7 @@ export default function Section6() {
           </span>
         </span>
       </a>
-      <span className="ip6c" role="group" aria-label={`Fight posters. Showing ${now.a} versus ${now.b}`}>
+      <span className="ip6c" role="group" aria-label={`Fight posters. Showing ${label(now)}`}>
         <button type="button" className="ip6a" onClick={() => step(-1)} aria-label="Previous poster"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 2 5 10l8 8" /></svg></button>
         <button type="button" className="ip6a ip6h" onClick={() => setAuto((x) => !x)} aria-label={`${auto ? 'Pause' : 'Start'} poster rotation`}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={auto ? 'M4 2h4v16H4zM12 2h4v16h-4z' : 'M5 2l12 8-12 8z'} /></svg></button>
         <button type="button" className="ip6a" onClick={() => step(1)} aria-label="Next poster"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 2 8 8-8 8" /></svg></button>
