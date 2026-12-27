@@ -22,7 +22,7 @@ const revealBase = viewReveal;
 viewReveal = function (e) {
   revealBase(e); const f = fightOf(S, e.fightId), box = $('.rev>div:last-child .row'); let h = ''; if (e.max) h += `<div class="terms" style="margin-bottom:16px"><div class="t"><small>${e.open === false ? 'Your target, now open' : 'Your target'}</small><b>${fmt(e.target)}</b><span>points or more to win</span></div><div style="grid-column:span 2"><small>Most this fight can pay</small><b>${fmt(e.max)}</b><span>${e.pct}% of that is your target</span></div></div>`;
   if (f.ia || f.ib) h += `<p class="note" style="margin-bottom:14px">${esc([f.ia && `${f.a}: ${f.ia}`, f.ib && `${f.b}: ${f.ib}`].filter(Boolean).join('. '))}</p>`;
-  if (/^https:\/\//.test(f.vurl || '')) h += `<p style="margin-bottom:14px"><a target="_blank" rel="noopener" href="${esc(f.vurl)}">Open the official fight video in a new tab</a></p>`; if (h) box.insertAdjacentHTML('beforebegin', h);
+  if (h) box.insertAdjacentHTML('beforebegin', h);
 };
 VIEWS.result = () => viewResult();
 
