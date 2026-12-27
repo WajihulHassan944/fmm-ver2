@@ -14,15 +14,15 @@ const VID_OFF = new Set(('YoJBn7Y6mIU 05m_Y13jNUg S_S8j9nl4tk lMWajagFs-s pDeIK7
   + '5n4A_0Znd50 6-FBRCUmFBQ E6g0tWKOsc8 Er6nE4yjOwA NGK4rAfO574 yKdi_7cscd0 M-Inq5r61ZY r1EEajnM6JM').split(' '));
 /* the start time saved in the link (t=78, 78s or 1h2m3s), so the video opens at the fight */
 function ytStart(link) { let t; try { const q = new URL(String(link).trim()).searchParams; t = q.get('t') || q.get('start') || ''; } catch (e) { return 0; } const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; }
-/* Talks to the YouTube player already on the page, in the same words as YouTube's own script (www-widgetapi.js), so nothing extra is loaded.
+/* The same YouTube player the app's finished-fight and leaderboard pages use, inside the game's fight area. Talks to the player already on the page, in the same words as YouTube's own script (www-widgetapi.js), so nothing extra is loaded.
    The player reports an error only after it has been asked to. Player states: 1 playing, 2 paused, 3 loading, 0 ended. */
-const YT = 'https://www.youtube-nocookie.com', VID_WAIT = 12000, VID_STOP = 500;
+const YT = 'https://www.youtube.com', VID_WAIT = 12000, VID_STOP = 500;
 function ytPlayer(host, id, title, start, on) {
   let fr = null, ready = false, state = -1, at = start, poll = 0, wait = 0, stop = 0, want = false, again = true, late = 0, asked = false;
   const post = o => { try { fr.contentWindow.postMessage(JSON.stringify({ ...o, id: 1, channel: 'widget' }), YT); } catch (x) { /* the player is not there yet */ } }, cmd = (func, args = []) => post({ event: 'command', func, args });
   const drop = () => { clearInterval(poll); clearTimeout(wait); fr?.remove(); fr = null; ready = asked = false; state = -1; late = 0; };
   const load = () => {
-    drop(); fr = document.createElement('iframe'); fr.title = title; fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
+    drop(); fr = document.createElement('iframe'); fr.title = title; fr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
     fr.src = `${YT}/embed/${id}?autoplay=1&start=${Math.floor(at)}&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`; host.append(fr);
     poll = setInterval(() => { if (!host.isConnected) return drop(); post({ event: 'listening' }); }, 250); wait = setTimeout(() => { if (!ready && want && host.isConnected) on.fail(); }, VID_WAIT);
   };
@@ -80,4 +80,9 @@ viewWatch = function (e) {
   tabs(); if (vidOn()) UI.vid.set(true);
 };
 addEventListener('message', m => { if (m.origin === YT && UI.vid?.box.isConnected) UI.vid.hear(m); });
-Object.assign(ACT, { vmode: d => { keep(VID.key, d.id); UI.vid?.set(d.id === 'video'); }, vround: d => { UI.vid?.step(+d.i); ($(`.vstep [data-i="${d.i}"]:not(:disabled)`) || $('.vstep button:not(:disabled)'))?.focus({ preventScroll: true }); } });
+/* The reveal offers both ways to watch. Each one opens in the game's own fight area. */
+const revealV = viewReveal; viewReveal = function (e) {
+  revealV(e); const b = $('.rev [data-do=watch]'), id = ytId(fightOf(S, e.fightId).vurl); if (!b) return; b.dataset.do = 'watchas'; b.dataset.id = 'sim'; b.textContent = 'Animated Fight';
+  if (id && !VID_OFF.has(id)) b.insertAdjacentHTML('afterend', '<button class="btn gold" data-do="watchas" data-id="video">Real Fight</button>');
+};
+Object.assign(ACT, { watchas: d => { keep(VID.key, d.id); ACT.watch(); }, vmode: d => { keep(VID.key, d.id); UI.vid?.set(d.id === 'video'); }, vround: d => { UI.vid?.step(+d.i); ($(`.vstep [data-i="${d.i}"]:not(:disabled)`) || $('.vstep button:not(:disabled)'))?.focus({ preventScroll: true }); } });
