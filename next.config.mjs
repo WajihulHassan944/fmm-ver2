@@ -5,7 +5,8 @@ if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF ==
   process.env.NEXT_PUBLIC_API_BASE_URL ||= 'https://fantasymmadness-game-server-three-taupe.vercel.app';
 }
 
-if (process.env.VERCEL_ENV === 'production') process.env.NEXT_PUBLIC_INSTANT_PLAY ||= 'on';
+// PRIVATE GUEST PREVIEW. This branch is for evaluation only: even if promoted by mistake, position 6 and every game address stay off on the live site.
+if (process.env.VERCEL_ENV === 'production') process.env.NEXT_PUBLIC_INSTANT_PLAY = 'off';
 
 const nextConfig = {
   reactStrictMode: true,

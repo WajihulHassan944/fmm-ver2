@@ -48,13 +48,14 @@ export default function Section6() {
     if (!ON) return undefined;
     let live = true;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAuto(false);
-    // While the game is private the server answers signed-in testers only; anyone signed out sees the five sports, and PLAY NOW asks them to sign in.
-    let token = '';
-    try { token = window.localStorage.getItem('authToken') || ''; } catch { /* private window */ }
-    fetch(`${API}/api/instant-play/state`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
-      .then((r) => { if (live && (r.status === 401 || (r.status === 403 && token))) setPosters(TEASER); return r.ok ? r.json() : null; })
-      .then((s) => { const open = (s?.posters || []).filter((f) => f.ready !== false); if (live && s?.cfg?.open && open.length) setPosters(mix(open, s.order)); })
-      .catch(() => {});
+    // PRIVATE PREVIEW ONLY: guest evaluation. The posters come from the live registry, read by the same rules as the game.
+    const add = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = no; return document.head.appendChild(s); });
+    window.FMIP_API = API;
+    (async () => {
+      if (!window.GUEST) for (const f of ['guest-lib', 'guest-server']) await add(`/instant-play/${f}.js?1798333000`);
+      const s = await (await fetch(`${API}/api/instant-play/state`)).json(); const open = s.posters.filter((f) => f.ready !== false);
+      if (live && open.length) setPosters(mix(open, s.order));
+    })().catch(() => { if (live) setPosters(TEASER); });
     return () => { live = false; };
   }, []);
 
