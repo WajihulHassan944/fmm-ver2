@@ -36,8 +36,15 @@ const mix = (all, order) => {
   return cards;
 };
 
-export default function Section6() {
-  const [posters, setPosters] = useState(null);
+// In the signed-in app the same card opens the game inside the app. onOpen is the app's own handler, and row is the
+// one-line shortcut on Make Predictions. The last posters are kept so moving between tabs does not blank the card.
+let lastPosters = null;
+
+function Section6({ onOpen, row = false }) {
+  const inApp = !!onOpen;
+  const [posters, setPosters] = useState(inApp ? lastPosters : null);
+  useEffect(() => { if (inApp && posters) lastPosters = posters; }, [inApp, posters]);
+  const open = (event) => { if (onOpen) { event.preventDefault(); onOpen(); } };
   const [auto, setAuto] = useState(true);
   const [at, setAt] = useState(0);
   const [slide, setSlide] = useState(true);
@@ -60,7 +67,7 @@ export default function Section6() {
     const add = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = no; return document.head.appendChild(s); });
     window.FMIP_API = API;
     (async () => {
-      if (!window.GUEST) for (const f of ['guest-lib', 'guest-server']) await add(`/instant-play/${f}.js?1798390000`);
+      if (!window.GUEST) for (const f of ['guest-lib', 'guest-server']) await add(`/instant-play/${f}.js?1798394000`);
       const s = await (await fetch(`${API}/api/instant-play/state`)).json(); if (live && s.posters.length) setPosters(mix(s.posters, s.order));
     })().catch(() => { if (live) setPosters(TEASER); });
     return () => { live = false; };
@@ -88,24 +95,35 @@ export default function Section6() {
   if (!ON || !n) return null;
   const now = posters[at % n];
   const src = (f) => (f.image ? (f.image.startsWith('/') ? API + f.image : f.image) : HOUSE(f));
+  const art = (f) => (!f.image && f.rp && !broken[f.id]
+    ? <span className={`ip6d ip6r${f.wide ? ' wide' : ''}`}><img alt="" loading="lazy" decoding="async" src={bigPoster(f.rp)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} /></span>
+    : !f.image && f.pa && f.pb && !broken[f.id]
+    ? <span className={`ip6d${f.bk ? ' bk' : ''}`}>{[f.pa, f.pb].map((u) => <img key={u} alt="" loading="lazy" decoding="async" src={cutout(u, f.bk)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} />)}</span>
+    : <img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} />);
+  if (row) {
+    return (
+      <a className="ip6q" href={href} onClick={open} aria-label="FM Instant Play. Play free">
+        <style>{CSS}</style>
+        <span className="ip6i" aria-hidden="true" key={now.id}>{art(now)}</span>
+        <span className="ip6qt"><strong>FM INSTANT PLAY</strong><i>No waiting. Predict a hidden past fight and get your score right away.</i></span>
+        <u>PLAY FREE</u>
+      </a>
+    );
+  }
   return (
-    <div className="ip6w" data-section="6" ref={box}
+    <div className={`ip6w${inApp ? ' ip6app' : ''}`} data-section="6" ref={box}
       onMouseEnter={() => { held.current = true; }} onMouseLeave={() => { held.current = false; }}
       onFocus={() => { held.current = true; }} onBlur={() => { held.current = false; }}>
       <style>{CSS}</style>
-      <a className="ip6" href={href} aria-label="Play now. Open FM Instant Play">
+      <a className="ip6" href={href} onClick={open} aria-label="Play now. Open FM Instant Play">
         <span className="ip6p" aria-hidden="true">
           <span className="ip6k" style={{ '--at': at, transition: slide ? 'transform .6s ease' : 'none' }}>
             {/* eslint-disable @next/next/no-img-element */}
             {[...posters, ...posters.slice(0, 2)].map((f, i) => (
-              <span className="ip6i" key={`${f.id}-${i}`}>{!f.image && f.rp && !broken[f.id]
-                ? <span className={`ip6d ip6r${f.wide ? ' wide' : ''}`}><img alt="" loading="lazy" decoding="async" src={bigPoster(f.rp)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} /></span>
-                : !f.image && f.pa && f.pb && !broken[f.id]
-                ? <span className={`ip6d${f.bk ? ' bk' : ''}`}>{[f.pa, f.pb].map((u) => <img key={u} alt="" loading="lazy" decoding="async" src={cutout(u, f.bk)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} />)}</span>
-                : <img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} />}<em>{label(f)}</em></span>
+              <span className="ip6i" key={`${f.id}-${i}`}>{art(f)}<em>{label(f)}</em></span>
             ))}
           </span>
-          <b className="ip6n" title="Homepage slot 6">6</b>
+          {!inApp && <b className="ip6n" title="Homepage slot 6">6</b>}
         </span>
         <span className="ip6t">
           <small>All five sports · Past fights</small>
@@ -124,6 +142,9 @@ export default function Section6() {
     </div>
   );
 }
+
+// The app redraws every second for its countdowns. The card only redraws when something of its own changes.
+export default React.memo(Section6);
 
 const CSS = `
 .ip6w{position:relative;display:flex;min-width:0;border:1px solid #d3101f;border-radius:14px;overflow:hidden;background:linear-gradient(168deg,rgba(211,16,31,.2),rgba(11,14,24,.7))}
@@ -146,5 +167,9 @@ html body .ip6w[data-section] button.ip6a.ip6a.ip6a:not(#_){pointer-events:auto;
 html body .ip6w[data-section] button.ip6h.ip6h.ip6h:not(#_){background:#d3101f!important;border-color:#d3101f}
 .ip6a svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ip6h svg{fill:#fff;stroke:none}.ip6a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:700px){.ip6w{min-height:420px}}
+.ip6w.ip6app{margin:0 16px 16px;min-height:0}.ip6app .ip6t{padding:14px 16px 16px}.ip6app .ip6t strong{margin-bottom:11px}
+.ip6q{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;border:1px solid #d3101f;border-radius:12px;background:linear-gradient(168deg,rgba(211,16,31,.24),rgba(11,14,24,.7));box-shadow:0 0 14px #d3101f55;color:#fff;text-decoration:none}.ip6q:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ip6q .ip6i{flex:0 0 74px;height:84px;border:0;border-radius:8px;overflow:hidden;background:#0b0e18}.ip6qt{flex:1;min-width:0}.ip6qt strong{display:block;font:400 17px/1.15 'Anton',sans-serif}.ip6qt i{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;line-height:1.35;color:rgba(255,255,255,.75)}
+.ip6q u{flex:none;display:inline-flex;align-items:center;height:44px;padding:0 15px;border-radius:999px;background:linear-gradient(135deg,#ff3344,#b80b18);font:400 13px/1 'Anton',sans-serif;letter-spacing:.04em;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.ip6k{transition:none!important}}
 `;
