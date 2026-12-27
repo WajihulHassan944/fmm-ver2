@@ -12,20 +12,28 @@ const HOUSE = (f) => `/instant-play/img/p/${f.sport}-${(Number(f.style) || 0) % 
 const SPORTS = [['boxing', 'Boxing'], ['mma', 'MMA'], ['kickboxing', 'Kickboxing'], ['bareknuckle', 'Bare Knuckle'], ['wrestling', 'Pro Wrestling']];
 const TEASER = SPORTS.map(([sport, title]) => ({ id: `sport-${sport}`, sport, style: 0, title, a: '', b: '' }));
 // Fighter photos from the registry, framed the same way as inside the game.
-const cutout = (u) => u.replace('/upload/', '/upload/c_thumb,g_face,z_0.32,w_420,h_560/f_auto,q_auto:good/');
+// Bare-knuckle photos with wrapped wrists are cropped to head and shoulders.
+const cutout = (u, bk) => u.replace('/upload/', `/upload/c_thumb,g_face,z_${bk ? '0.6' : '0.32'},w_420,h_560/${bk ? 'c_crop,g_north,w_420,h_386/' : ''}f_auto,q_auto:good/`);
+const bigPoster = (u) => u.replace('/upload/', '/upload/c_limit,w_900/f_auto,q_auto:good/');
 const label = (f) => f.title || `${surname(f.a)} vs ${surname(f.b)}`;
 const surname = (n) => String(n || '').trim().split(/\s+/).pop();
 
 // One from each sport in turn, so the first posters show all five.
-const mix = (posters, order) => {
+// A fight poster from the registry follows every few cutout cards.
+const mix = (all, order) => {
+  const isPoster = (f) => f.rp && !f.image;
+  const extra = all.filter(isPoster).slice(0, 4);
+  const posters = all.filter((f) => !isPoster(f) && f.ready !== false);
   const rank = new Map((order || []).map((id, i) => [id, i]));
   const by = {};
   posters.forEach((f) => { (by[f.sport] ||= []).push(f); });
   const out = [];
   for (let i = 0; i < posters.length; i += 1) Object.values(by).forEach((l) => { if (l[i]) out.push(l[i]); });
-  return out
+  const cards = out
     .map((f, i) => [rank.has(f.id) ? rank.get(f.id) : 1000 + (f.feat ? 0 : 500) + i, f])
-    .sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 15);
+    .sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 15 - extra.length);
+  extra.forEach((f, i) => cards.splice(Math.min(cards.length, 2 + i * 4), 0, f));
+  return cards;
 };
 
 export default function Section6() {
@@ -53,7 +61,7 @@ export default function Section6() {
     try { token = window.localStorage.getItem('authToken') || ''; } catch { /* private window */ }
     fetch(`${API}/api/instant-play/state`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
       .then((r) => { if (live && (r.status === 401 || (r.status === 403 && token))) setPosters(TEASER); return r.ok ? r.json() : null; })
-      .then((s) => { const open = (s?.posters || []).filter((f) => f.ready !== false); if (live && s?.cfg?.open && open.length) setPosters(mix(open, s.order)); })
+      .then((s) => { const open = (s?.posters || []).filter((f) => f.ready !== false); if (live && s?.cfg?.open && open.length) setPosters(mix(s.posters, s.order)); })
       .catch(() => {});
     return () => { live = false; };
   }, []);
@@ -90,8 +98,10 @@ export default function Section6() {
           <span className="ip6k" style={{ '--at': at, transition: slide ? 'transform .6s ease' : 'none' }}>
             {/* eslint-disable @next/next/no-img-element */}
             {[...posters, ...posters.slice(0, 2)].map((f, i) => (
-              <span className="ip6i" key={`${f.id}-${i}`}>{!f.image && f.pa && f.pb && !broken[f.id]
-                ? <span className="ip6d">{[f.pa, f.pb].map((u) => <img key={u} alt="" loading="lazy" decoding="async" src={cutout(u)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} />)}</span>
+              <span className="ip6i" key={`${f.id}-${i}`}>{!f.image && f.rp && !broken[f.id]
+                ? <span className={`ip6d ip6r${f.wide ? ' wide' : ''}`}><img alt="" loading="lazy" decoding="async" src={bigPoster(f.rp)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} /></span>
+                : !f.image && f.pa && f.pb && !broken[f.id]
+                ? <span className={`ip6d${f.bk ? ' bk' : ''}`}>{[f.pa, f.pb].map((u) => <img key={u} alt="" loading="lazy" decoding="async" src={cutout(u, f.bk)} onError={() => setBroken((b) => ({ ...b, [f.id]: true }))} />)}</span>
                 : <img alt="" loading="lazy" decoding="async" src={src(f)} onError={(e) => { if (!e.currentTarget.src.endsWith(HOUSE(f))) e.currentTarget.src = HOUSE(f); }} />}<em>{label(f)}</em></span>
             ))}
           </span>
@@ -122,6 +132,7 @@ const CSS = `
 .ip6p{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#0b0e18}.ip6k{display:flex;height:100%;transform:translateX(calc(var(--at)*-50%))}
 .ip6i{flex:0 0 50%;position:relative;height:100%;border-right:2px solid #0b0e18;box-sizing:border-box}.ip6i img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
 .ip6i .ip6d{position:absolute;inset:0;isolation:isolate;background:radial-gradient(80% 60% at 50% 40%,#ff2a3c80,transparent 75%),url(/instant-play/img/arena.jpg) 50% 0/cover #0a0204}.ip6i .ip6d img{position:absolute;top:13%;width:68%;height:88%;object-position:50% 0}.ip6d img:first-child{left:-10%;z-index:1}.ip6d img:last-child{right:-10%}
+.ip6i .ip6d.bk img{top:24%;height:auto;aspect-ratio:420/386}.ip6i .ip6d.ip6r img{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}.ip6i .ip6d.ip6r.wide img{inset:20% 0 auto;height:auto;object-fit:contain}
 .ip6i em{z-index:2;position:absolute;inset:0 0 auto;padding:9px 34px 20px 10px;background:linear-gradient(#0a0204e0,#0a020400);font:700 14.5px/1.2 Rajdhani,"Segoe UI",sans-serif;color:#fff}
 .ip6n{position:absolute;top:11px;right:11px;width:26px;height:26px;border-radius:50%;background:rgba(11,14,24,.82);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
 .ip6t{display:flex;flex-direction:column;flex:1;padding:17px 18px 18px}

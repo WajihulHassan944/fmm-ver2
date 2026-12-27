@@ -71,7 +71,7 @@ const KEYS = ['a', 'b', 'date', 'venue', 'ia', 'ib', 'vurl', 'on', 'status', 've
 const snapF = f => JSON.stringify([...KEYS.map(k => f[k] ?? null), f.x]);
 const take = () => ({ f: new Map(S.added.map(f => [f.id, { s: snapF(f), v: { ...f } }])), cfg: JSON.stringify(S.cfg), order: JSON.stringify(S.order || null), sp: S.sponsors });
 function applyOwner(s) {
-  NET.owner = s; S.cfg = { ...s.cfg, rev: 4 }; S.order = s.order; S.sponsors = s.sponsors; S.active = null; S.entries = []; S.tx = [];
+  NET.owner = s; S.art = s.art || []; S.cfg = { ...s.cfg, rev: 4 }; S.order = s.order; S.sponsors = s.sponsors; S.active = null; S.entries = []; S.tx = [];
   S.added = s.fights.map(f => ({ ...pic(f), demo: !!f.sample, x: seal(f.off) })); S.log = s.log.map(l => ({ ...l, text: (l.who ? l.who + ': ' : '') + l.text })); S.notices = s.log.filter(l => l.kind === 'alert').map(l => ({ id: l._id, at: l.at, level: 'alert', text: l.text })); base0 = take();
 }
 const refreshOwner = async () => applyOwner(await api('GET', '/admin/state'));
@@ -96,7 +96,7 @@ if (OWNER) {
   Object.assign(ACT, {
     regread: net(async () => { reg = (await api('POST', '/admin/registry', {})).rows; keepY(() => {}); }), regadd: net(async () => { const r = await api('POST', '/admin/registry', { add: reg.filter(x => x.state === 'new' || x.state === 'differs').map(x => x.id) }); reg = r.rows; await refreshOwner(); keepY(() => {}); toast(`${r.added} copied. Approve them on the Overview tab.`); }),
     cstat: d => { UI.own.cs = d.id; keepY(() => {}); }, cvoid: d => { dlg.innerHTML = `<div class="dl"><h2>Cancel this challenge?</h2><p>The customer can start a new one. The score, if any, leaves the leaderboards. This cannot be undone.</p><div class="row"><button class="btn" data-do="cvoidyes" data-id="${esc(d.id)}">Yes, cancel it</button><button class="btn line" data-do="close">Keep it</button></div></div>`; dlg.showModal(); },
-    cvoidyes: net(async d => { await api('POST', `/admin/challenges/${d.id}/void`, {}); await refreshOwner(); dlg.close(); keepY(() => {}); toast('Challenge canceled.'); }),
+    artpick: net(async (d, b) => { const r = await api('PUT', '/admin/art/' + encodeURIComponent(d.id), { art: b.value }); await refreshOwner(); keepY(() => {}); toast(r.why && b.value !== 'auto' && b.value !== 'drawn' && r.how !== b.value ? r.why : 'Picture saved.'); }), cvoidyes: net(async d => { await api('POST', `/admin/challenges/${d.id}/void`, {}); await refreshOwner(); dlg.close(); keepY(() => {}); toast('Challenge canceled.'); }),
     staff: (d, b) => { S.cfg.staff = b.value.trim(); save(); toast('Saved.'); }, regimg: net(async d => { await api('PATCH', '/admin/fights/' + encodeURIComponent(d.id), { image: 'registry' }); await refreshOwner(); keepY(() => {}); }),
     cfgreset: () => { const k = S.cfg.staff; S.cfg = { ...JSON.parse(JSON.stringify(DEFAULTS)), restAfter: 0, staff: k, rev: 4 }; save(); keepY(() => {}); toast('Starting settings restored.'); }, ownout: () => { store.set('adminAuthToken', null); ownerDoor(); }, reload: net(async () => { await refreshOwner(); keepY(() => {}); toast('Up to date.'); }),
   });
