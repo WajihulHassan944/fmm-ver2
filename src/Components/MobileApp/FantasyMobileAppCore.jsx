@@ -6,6 +6,7 @@ import { dateOnlyToLocalDate, getDateOnlyKey } from '@/Utils/dateOnly';
 import designTokens from './design-tokens.json';
 import { FMCoin, formatFMCoinUsd } from '@/Components/Common/FMCoin';
 import ShareQrCode from '@/Components/Common/ShareQrCode';
+import InstantPlayCard from '@/Components/InstantPlay/Section6';
 
 const ASSET_BASE = '/images/mobile-home/final-v35';
 const EVENT_POSTER_FILES = [
@@ -635,7 +636,30 @@ class FantasyMobileAppCore extends React.Component {
     flashCard: {},
   };
 
+  // FM INSTANT PLAY opens as a screen of this app, with the top bar and the five buttons still in place. It is the
+  // same game page as the website, on the same address, so the player's existing sign-in is already there.
+  openInstantPlay = () => {
+    try { if (window.sessionStorage.getItem('previewToken')) { this.showToast('Owner view is read-only.'); return; } } catch (error) { /* storage unavailable */ }
+    this.setTab('instant');
+  };
+  renderInstantPlay() {
+    return React.createElement('iframe', {
+      src: '/instant-play?app=1&play=1', title: 'FM Instant Play',
+      allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write; web-share',
+      style: { flex: '1 1 auto', display: 'block', width: '100%', minHeight: 0, border: 0, background: '#0a0506' }
+    });
+  }
+
   componentDidMount() {
+    // Back from signing in for FM INSTANT PLAY.
+    if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_INSTANT_PLAY === 'on') {
+      const query = new URLSearchParams(window.location.search);
+      if (query.get('open') === 'instant-play') {
+        query.delete('open');
+        window.history.replaceState(window.history.state, '', window.location.pathname + (query.size ? `?${query}` : ''));
+        this.openInstantPlay();
+      }
+    }
     // One-shot audio unlock on the first gesture anywhere in the app. Registered
     // as a capture-phase listener so it runs before the button's own handler and
     // that first tap makes a sound too.
@@ -2363,8 +2387,9 @@ class FantasyMobileAppCore extends React.Component {
     const activeView = React.createElement('div', {
       key: s.activeTab,
       className: `fmm-prototype-view fmm-prototype-view--${s.activeTab}`,
-      style: { animation: 'tabFadeIn .22s ease-out both' },
+      style: { animation: 'tabFadeIn .22s ease-out both', ...(s.activeTab === 'instant' ? { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', padding: 0 } : null) },
     },
+      s.activeTab === 'instant' && this.renderInstantPlay(),
       s.activeTab === 'home' && this.renderHome(sports, filteredEvents, events, leaderboardFull, apparel, blogs, streakDays, jonesPct, aspinallPct, dashArray, dashOffset, xpPct, s),
       s.activeTab === 'contests' && this.renderContests(sports, filteredEvents, s),
       s.activeTab === 'leaderboard' && this.renderLeaderboard(leaderboardFull, s),
@@ -2385,7 +2410,7 @@ class FantasyMobileAppCore extends React.Component {
     },
       React.createElement('div', {
         className: 'fmm-prototype-scroll',
-        style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', paddingTop: 0 }
+        style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', paddingTop: 0, ...(s.activeTab === 'instant' ? { display: 'flex', flexDirection: 'column', overflowY: 'hidden', paddingBottom: 0 } : null) }
       },
         this.renderTopBar(coinsFmt, s.notifCount),
         activeView
@@ -2545,6 +2570,7 @@ class FantasyMobileAppCore extends React.Component {
     const top = s.layout === 'bold'
       ? React.createElement(React.Fragment, null,
           this.renderBoldHero(s),
+          React.createElement(InstantPlayCard, { onOpen: this.openInstantPlay }),
           this.renderStorySports(sports),
           this.renderBento(jonesPct, aspinallPct, dashOffset, xpPct, s, bannerEvent),
           this.renderFeaturedDetail(s, bannerEvent),
@@ -2552,6 +2578,7 @@ class FantasyMobileAppCore extends React.Component {
         )
       : React.createElement(React.Fragment, null,
           this.props.currentUser ? this.renderReturningHero(allEvents, s) : this.renderHero(),
+          React.createElement(InstantPlayCard, { onOpen: this.openInstantPlay }),
           this.renderTicker(),
           this.renderStatsBar(),
           this.renderSportSelector(sports, s),
@@ -4475,6 +4502,7 @@ class FantasyMobileAppCore extends React.Component {
     return React.createElement('div', { style: { padding: '8px 16px' } },
       React.createElement('div', { style: { fontFamily: "'Anton',sans-serif", fontSize: 22, marginBottom: 4, color: '#f2b544' } }, 'MAKE PREDICTIONS'),
       React.createElement('div', { style: { fontSize: 11, color: 'rgba(255,255,255,.5)', fontWeight: 700, marginBottom: 12 } }, 'Open the registered fight’s real scorecard. Values start at zero until you enter them.'),
+      React.createElement(InstantPlayCard, { onOpen: this.openInstantPlay, row: true }),
       events.length === 0 && React.createElement('div', { style: { padding: 18, textAlign: 'center', borderRadius: 12, border: '1px solid rgba(242,181,68,.3)', color: 'rgba(255,255,255,.6)' } }, 'No published scorecards are open right now.'),
       React.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
         events.map(ev => React.createElement('div', {

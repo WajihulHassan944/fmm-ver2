@@ -2,6 +2,10 @@
    Customers never receive a fight, maximum or target here until the server has locked their card. */
 const OWNER = !!window.FMIP_OWNER, API = String(window.FMIP_API || '') + '/api/instant-play', NET = { me: null, boards: {}, offer: null, typical: {}, recent: [], signedIn: false };
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* private window */ } } };
+/* Inside the FANTASY MMADNESS app the game is one of the app's screens, so the app supplies the menu bar and the account. */
+const APPQ = !OWNER && new URLSearchParams(location.search).has('app'), IN_APP = APPQ && window.self !== window.top;
+if (APPQ && !IN_APP) location.replace('/UserDashboard?open=instant-play'); // back from signing in: return to the app
+if (IN_APP) { document.documentElement.classList.add('inapp'); $('.flag').innerHTML = '<b>FREE PLAY.</b> Separate from your FM COINS.'; }
 const TOKEN = OWNER ? 'adminAuthToken' : 'authToken', HERE = '/instant-play' + (OWNER ? '/owner' : '');
 async function api(method, path, body, raw) {
   const t = store.get(TOKEN); let r; try { r = await fetch((raw ? String(window.FMIP_API || '') : API) + path, { method, cache: 'no-store', headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: body && JSON.stringify(body) }); } catch (e) { throw Object.assign(new Error('We could not reach the server. Check your connection and try again. Nothing was lost.'), { code: 'OFFLINE' }); }
@@ -40,7 +44,7 @@ if (!OWNER) {
   /* ---------- signing in with the existing FANTASY MMADNESS account ---------- */
   /* Visitors go straight to the website's own registration and sign-in page. What they chose waits on this device until they are back. */
   const REF = new URLSearchParams(location.search).get('referrer'), known = () => store.get('fmip-known') === '1' || location.hostname.startsWith('part6.'); // private testers already have an account
-  signIn = (sport, tapped, kind = 'play') => { store.set('fmip-next', JSON.stringify({ kind, sport: sport || '', id: tapped?.id || '', at: Date.now() })); location.href = `/auth?mode=${known() ? 'login' : 'signup'}&role=player&next=${encodeURIComponent('/instant-play')}${REF ? '&referrer=' + encodeURIComponent(REF) : ''}`; };
+  signIn = (sport, tapped, kind = 'play') => { store.set('fmip-next', JSON.stringify({ kind, sport: sport || '', id: tapped?.id || '', at: Date.now() })); (IN_APP ? window.top : window).location.href = `/auth?mode=${known() ? 'login' : 'signup'}&role=player&next=${encodeURIComponent('/instant-play' + (IN_APP ? '?app=1' : ''))}${REF ? '&referrer=' + encodeURIComponent(REF) : ''}`; };
   whoLabel = w => w === 'You' && NET.me ? `${NET.me.who} (you)` : w;
   const pn0 = ACT.playnow; ACT.playnow = d => NET.signedIn ? pn0(d) : signIn();
   /* free practice needs an account too, and signing out clears its progress from this device */
@@ -104,10 +108,11 @@ if (OWNER) {
   const top0 = route; route = () => { if (!location.hash.startsWith('#owner')) history.replaceState(null, '', '#owner'); top0(); $('.top nav').innerHTML = NET.owner ? '<button type="button" class="out" data-do="reload">Refresh</button>' : ''; $('#switch').innerHTML = `<a href="/instant-play">Customer view</a>${NET.owner ? '<button type="button" class="out" data-do="ownout">Sign out</button>' : ''}`; $('.purse').hidden = true; };
 }
 async function start() {
+  if (APPQ && !IN_APP) return;
   app.innerHTML = '<section class="band"><div class="in"><p role="status">Loading FM INSTANT PLAY</p></div></section>';
   try { if (OWNER) { if (store.get(TOKEN)) try { await refreshOwner(); } catch (e) { if (e.code !== 'SIGN_IN') throw e; } } else { await refresh(); if (S.cfg.open) board(); await new Promise(r => setTimeout(r, 250)); } } catch (e) { if (!OWNER && e.code === 'SIGN_IN') { store.set('authToken', null); return signIn('', null, 'page'); } app.innerHTML = `<section class="band"><div class="in"><h2>We could not load the game</h2><p style="margin:12px 0 20px">${esc(e.message)}</p><button class="btn gold" onclick="location.reload()">Try again</button></div></section>`; return; }
   addEventListener('hashchange', route); route();
-  if (!OWNER) { const q = new URLSearchParams(location.search).has('play'); if (q) history.replaceState(null, '', '/instant-play' + location.hash);
+  if (!OWNER) { const q = new URLSearchParams(location.search).has('play'); if (q) history.replaceState(null, '', '/instant-play' + (IN_APP ? '?app=1' : '') + location.hash);
     if (!NET.signedIn) { if (q) signIn(); } else try { const n = JSON.parse(store.get('fmip-next') || 'null') || (q ? { kind: 'play', at: Date.now() } : null); store.set('fmip-next', null); if (n && Date.now() - n.at < 864e5 && n.kind !== 'page') n.kind === 'practice' && SPORTS[n.sport] ? go('practice-' + n.sport) : S.active ? waitingDialog() : SPORTS[n.sport] ? (UI.sport = n.sport, route(), sportRules(n.sport, S.added.find(f => f.id === n.id))) : ACT.playnow({}); } catch (e) { /* nothing waiting */ } }
 }
 start();
