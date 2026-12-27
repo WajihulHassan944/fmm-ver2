@@ -11,8 +11,11 @@
   const A = GUEST_LIB.artwork, seen = new Map(); const look = u => seen.get(u), measure = async u => { if (seen.has(u)) return; try { const r = await web(u.replace('/upload/', '/upload/fl_getinfo/')), i = r.ok ? (await r.json()).input : null; seen.set(u, i?.width ? { w: i.width, h: i.height, ok: Math.min(i.width, i.height) >= A.POSTER_MIN } : { ok: false }); } catch (e) { seen.set(u, { ok: false }); } };
   const pics = d => { const { how, why, ...x } = A.resolve(d, 'auto', look); return x; };
   /* the same steps as the launch server: list, check, then keep only finished, complete fights that are not held */
+  /* Videos saved on the preview's Fight Video Management page. They stay in this browser. */
+  const saved = () => { try { return localStorage.getItem('fmip-guest-videos') || '{}'; } catch (e) { return '{}'; } }; let savedAt = '';
   async function read() {
-    const r = await web(String(window.FMIP_API || '') + '/shadow', { cache: 'no-store' }); if (!r.ok) throw new Error('registry'); const rows = (await r.json()).map(raw => named({ ...raw, fighterAId: raw.fighterA || raw.fighterAId, fighterBId: raw.fighterB || raw.fighterBId })), ready = [], wait = [], off = {};
+    const mineRaw = saved(), mine = JSON.parse(mineRaw); savedAt = mineRaw;
+    const r = await web(String(window.FMIP_API || '') + '/shadow', { cache: 'no-store' }); if (!r.ok) throw new Error('registry'); const rows = (await r.json()).map(raw => named({ ...raw, ...(mine[raw._id] || {}), fighterAId: raw.fighterA || raw.fighterAId, fighterBId: raw.fighterB || raw.fighterBId })), ready = [], wait = [], off = {};
     await Promise.all([...new Set(rows.map(m => listing(m)?.rp).filter(u => u && A.idOf(u)))].map(measure));
     for (const m of rows) {
       const id = String(m._id); if (HELD.has(id)) continue; const d = listing(m), x = fromRegistry(m); if (!d) continue;
@@ -26,7 +29,7 @@
     for (const k in R.SPORTS) { const M = L.filter(x => x.f.sport === k); if (M.length < 8) continue; const all = M.flatMap(x => x.off.stats.flat()); D.typical[k] = R.SPORTS[k].stats.map((_, q) => { const v = all.map(z => z[q]).sort((a, b) => a - b), at = p => v[Math.floor(p * (v.length - 1))]; return [at(.1), at(.9)]; }); }
     readAt = Date.now();
   }
-  const follow = () => Date.now() - readAt < 60000 ? null : (busy ||= read().finally(() => { busy = null; }));
+  const follow = () => Date.now() - readAt < 60000 && saved() === savedAt ? null : (busy ||= read().finally(() => { busy = null; }));
   const SAVE = 'fmip-guest-2', clone = o => JSON.parse(JSON.stringify(o)), sha = GUEST_LIB.sha256, pick = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }, hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
   const day = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const empty = () => ({ E: [], held: {}, activeId: null }); let G = empty();
@@ -35,7 +38,7 @@
   const no = (status, code, message, extra) => { throw Object.assign(new Error(message), { status, code, extra }); };
   const cfg = D.cfg;
   const seal = s => sha(['FMIP', s.fightId, s.pct, s.max, s.target, s.salt, s.x].join('|')).slice(0, 20).toUpperCase().match(/.{5}/g).join('-');
-  const show = e => { const { s, day: _, seen, ...o } = e; o.phase = e.status === 'card' ? 'card' : 'reveal'; o.shown = 0; if (e.status === 'done') Object.assign(o, { fightId: s.fightId, max: s.max, target: s.target, salt: s.salt, x: s.x, proof: { off: s.off, a: s.f.a, b: s.f.b, date: s.f.date, venue: s.f.venue, max: s.max, ver: s.f.ver, src: s.f.src }, fight: s.f }); return clone(o); };
+  const show = e => { const { s, day: _, seen, ...o } = e; o.phase = e.status === 'card' ? 'card' : 'reveal'; o.shown = 0; if (e.status === 'done') Object.assign(o, { fightId: s.fightId, max: s.max, target: s.target, salt: s.salt, x: s.x, proof: { off: s.off, a: s.f.a, b: s.f.b, date: s.f.date, venue: s.f.venue, max: s.max, ver: s.f.ver, src: s.f.src }, fight: D.off[s.fightId] ? { ...s.f, vurl: D.off[s.fightId].vurl } : s.f }); return clone(o); };
   const hold = (sport, posterId) => {
     const all = L.filter(x => x.f.sport === sport), name = R.SPORTS[sport].name, played = new Set(G.E.map(e => e.s.fightId)), h = G.held[sport], was = h && all.find(x => x.f.id === h); if (was) return { ...was, repeat: played.has(h) };
     let P = all.filter(x => x.f.id !== posterId && !played.has(x.f.id)), repeat = false; if (!P.length) { P = all.filter(x => x.f.id !== posterId); repeat = true; }

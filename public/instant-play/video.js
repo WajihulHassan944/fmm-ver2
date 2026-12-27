@@ -8,24 +8,9 @@ function ytId(link) {
   const id = host === 'youtu.be' ? p[0] : ['youtube.com', 'youtube-nocookie.com'].includes(host) ? (p[0] === 'watch' ? u.searchParams.get('v') : ['embed', 'shorts', 'live'].includes(p[0]) ? p[1] : '') : '';
   return /^[\w-]{11}$/.test(id || '') ? id : '';
 }
-/* Links that are not used. Checked with YouTube on Dec 26, 2026. The first line cannot be played on other websites or is gone.
-   The second was not put up by the promoter, broadcaster or league. Those fights use the official upload in VID_NEW, or keep the animation until the owner enters another link. */
-const VID_OFF = new Set(('YoJBn7Y6mIU 05m_Y13jNUg S_S8j9nl4tk lMWajagFs-s pDeIK7rt5W0 G1qUazfWK8o 3JEdZ30pb84 '
-  + '5n4A_0Znd50 6-FBRCUmFBQ E6g0tWKOsc8 Er6nE4yjOwA NGK4rAfO574 yKdi_7cscd0 M-Inq5r61ZY r1EEajnM6JM').split(' '));
-/* Registry links that were removed, private, or not from the promoter, and the official upload of the same fight that plays in their place.
-   Each was confirmed with YouTube on Dec 27, 2026. The registry is not changed. A new link entered there is used instead. */
-const VID_NEW = {
-  'yKdi_7cscd0': 'qUnUCbOswE8', // Pereira vs Adesanya, UFC
-  'G1qUazfWK8o': '-Ai-Qdew9wQ', // Chimaev vs Usman, UFC
-  '3JEdZ30pb84': '9yv28rKSYpY', // Holland vs Thompson, UFC
-  'lMWajagFs-s': 'BhmXdMDDSxI', // Gustafsson vs Jones, UFC Brasil
-  'pDeIK7rt5W0': 'P9PFUho950g', // Evans vs Machida, UFC Brasil, the finish
-  'E6g0tWKOsc8': 'GbqHe1lC1BE', // Smith vs Rodtang, ONE Championship
-  '6-FBRCUmFBQ': 'n6ulwILFeOQ', // Castillo vs Corrales, Top Rank Boxing
-  '5n4A_0Znd50': 'UM0bpk6pSBw', // Ward vs Gatti, HBO highlights
-};
-/* the video a fight plays, and where it starts. No id means the animation only. */
-const vidOf = f => { const link = ytId(f.vurl), now = VID_NEW[link]; return now ? { id: now, at: 0 } : { id: VID_OFF.has(link) ? '' : link, at: ytStart(f.vurl) }; };
+/* Which videos may be shown is decided by the game server from the Shadow Fight Registry (Fight Video Management in the back office).
+   A fight arrives here with a link only when that link was verified and allowed. No link means the animation only. */
+const vidOf = f => ({ id: ytId(f.vurl), at: ytStart(f.vurl) });
 /* the start time saved in the link (t=78, 78s or 1h2m3s), so the video opens at the fight */
 function ytStart(link) { let t; try { const q = new URL(String(link).trim()).searchParams; t = q.get('t') || q.get('start') || ''; } catch (e) { return 0; } const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; }
 /* The same YouTube player the app's finished-fight and leaderboard pages use, inside the game's fight area. Talks to the player already on the page, in the same words as YouTube's own script (www-widgetapi.js), so nothing extra is loaded.

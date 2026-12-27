@@ -67,7 +67,7 @@ function Section6({ onOpen, row = false }) {
     const add = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = no; return document.head.appendChild(s); });
     window.FMIP_API = API;
     (async () => {
-      if (!window.GUEST) for (const f of ['guest-lib', 'guest-server']) await add(`/instant-play/${f}.js?1798401000`);
+      if (!window.GUEST) for (const f of ['guest-lib', 'guest-server']) await add(`/instant-play/${f}.js?1798415000`);
       const s = await (await fetch(`${API}/api/instant-play/state`)).json(); if (live && s.posters.length) setPosters(mix(s.posters, s.order));
     })().catch(() => { if (live) setPosters(TEASER); });
     return () => { live = false; };

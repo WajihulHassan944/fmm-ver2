@@ -16,10 +16,12 @@ import {
   FaTrashAlt,
   FaUserFriends,
   FaUsers,
+  FaVideo,
 } from 'react-icons/fa';
 import EditMatch from './EditMatch';
 import AdminPredictions from './AdminPredictions';
 import ShowScores from './ShowScores';
+import { FightVideoEditor, FightVideoFilter, VideoBadge, useFightVideos } from './FightVideoManager';
 import { orderFightsForDisplay } from '@/Utils/fightOrdering';
 import { fetchMatches } from '@/Redux/matchSlice';
 import { fightDataQualityApi } from '@/Utils/fightDataQualityApi';
@@ -66,6 +68,10 @@ const ShadowFightsLibrary = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [browserPage, setBrowserPage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [videoFilter, setVideoFilter] = useState('all');
+  const [videoMatch, setVideoMatch] = useState(null);
+  const { videos, off: videosOff, load: loadVideos, merge: mergeVideos } = useFightVideos();
+  const videoOf = (match) => videos[String(getId(match))];
 
   const fetchMatchesData = async () => {
     setLoading(true);
@@ -102,7 +108,8 @@ const ShadowFightsLibrary = () => {
   useEffect(() => {
     fetchMatchesData();
     fetchAffiliatesData();
-  }, []);
+    loadVideos();
+  }, [loadVideos]);
 
   const availableSports = useMemo(() => Array.from(new Set(matches.map(getSport).filter(Boolean))).sort(), [matches]);
   const availableStatuses = useMemo(() => Array.from(new Set(matches.map(getStatus).filter(Boolean))).sort(), [matches]);
@@ -112,6 +119,7 @@ const ShadowFightsLibrary = () => {
     return matches.filter((match) => {
       if (sportFilter !== 'all' && getSport(match) !== sportFilter) return false;
       if (statusFilter !== 'all' && getStatus(match) !== statusFilter) return false;
+      if (videoFilter !== 'all' && videos[String(getId(match))]?.status !== videoFilter) return false;
       if (!term) return true;
       return [
         match?.matchName,
@@ -124,7 +132,7 @@ const ShadowFightsLibrary = () => {
         match?.matchType,
       ].filter(Boolean).join(' ').toLowerCase().includes(term);
     });
-  }, [matches, searchQuery, sportFilter, statusFilter]);
+  }, [matches, searchQuery, sportFilter, statusFilter, videoFilter, videos]);
 
   const browserPageCount = Math.max(1, Math.ceil(filteredMatches.length / BROWSER_PAGE_SIZE));
   const browserMatches = useMemo(() => filteredMatches.slice(
@@ -134,7 +142,7 @@ const ShadowFightsLibrary = () => {
 
   useEffect(() => {
     setBrowserPage(0);
-  }, [searchQuery, sportFilter, statusFilter]);
+  }, [searchQuery, sportFilter, statusFilter, videoFilter]);
 
   useEffect(() => {
     if (browserPage >= browserPageCount) setBrowserPage(browserPageCount - 1);
@@ -260,7 +268,7 @@ const ShadowFightsLibrary = () => {
         <div><span>Fight operations</span><h2>Shadow fights library</h2><p>Completed and scored fights only. Upcoming and ongoing fights stay in the Fight Registry until scoring is finished.</p></div>
         <div className="admin-heading-actions">
           <button type="button" className="admin-action-secondary" onClick={() => router.back()}><FaArrowLeft /> Back</button>
-          <button type="button" className="admin-action-secondary" onClick={() => { fetchMatchesData(); fetchAffiliatesData(); }}><FaSyncAlt className={loading ? 'xp-spin' : ''} /> Refresh</button>
+          <button type="button" className="admin-action-secondary" onClick={() => { fetchMatchesData(); fetchAffiliatesData(); loadVideos(); }}><FaSyncAlt className={loading ? 'xp-spin' : ''} /> Refresh</button>
         </div>
       </section>
 
@@ -269,6 +277,8 @@ const ShadowFightsLibrary = () => {
         <article><span><FaUserFriends /></span><div><small>Affiliate links</small><strong>{totalAffiliateLinks}</strong></div></article>
         <article><span><FaFistRaised /></span><div><small>Combat categories</small><strong>{sportCount}</strong></div></article>
       </section>
+
+      <FightVideoFilter matches={matches} videos={videos} off={videosOff} filter={videoFilter} onFilter={setVideoFilter} merge={mergeVideos} />
 
       <section className="admin-table-panel" aria-label="Quick shadow fight picker" style={{ marginBottom: 22 }}>
         <div className="admin-table-toolbar" style={{ alignItems: 'stretch', gap: 12, flexWrap: 'wrap' }}>
@@ -332,7 +342,7 @@ const ShadowFightsLibrary = () => {
 
         <div className="admin-data-table-scroll">
           <table className="admin-data-table admin-fights-table admin-shadow-registry-table">
-            <thead><tr><th>Template fight</th><th>Category</th><th>Type</th><th>Affiliates</th><th>Rounds</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Template fight</th><th>Category</th><th>Type</th><th>Affiliates</th><th>Rounds</th><th>Status</th><th>Video</th><th>Actions</th></tr></thead>
             <tbody>
               {filteredMatches.length ? filteredMatches.map((match, index) => {
                 const affiliateCount = affiliateEntries(match).length;
@@ -349,8 +359,10 @@ const ShadowFightsLibrary = () => {
                     <td><button type="button" className="admin-shadow-affiliate-count" onClick={() => openAffiliates(match)}><FaUsers /> {affiliateCount}</button></td>
                     <td>{match.maxRounds || '—'}</td>
                     <td><span className={`admin-status-badge ${String(match.matchStatus || match.matchShadowStatus).toLowerCase() === 'finished' ? 'is-success' : 'is-warning'}`}>{match.matchStatus || match.matchShadowStatus || 'Template'}</span></td>
+                    <td><VideoBadge video={videoOf(match)} /></td>
                     <td>
                       <div className="admin-row-actions">
+                        {videoOf(match) && <button type="button" onClick={() => setVideoMatch(match)}><FaVideo /> Video</button>}
                         <button type="button" onClick={() => openDetails(match)}><FaEye /> Details</button>
                         <button type="button" onClick={() => openScoring(match)}><FaBolt /> Score</button>
                         <button type="button" onClick={() => openScores(match)}><FaEye /> Scores</button>
@@ -361,7 +373,7 @@ const ShadowFightsLibrary = () => {
                   </tr>
                 );
               }) : (
-                <tr><td colSpan="7"><div className="admin-empty-table">{loading ? 'Loading shadow fight templates.' : 'No shadow fight templates found.'}</div></td></tr>
+                <tr><td colSpan="8"><div className="admin-empty-table">{loading ? 'Loading shadow fight templates.' : 'No shadow fight templates found.'}</div></td></tr>
               )}
             </tbody>
           </table>
@@ -393,12 +405,17 @@ const ShadowFightsLibrary = () => {
             <footer>
               <button type="button" className="admin-action-secondary" onClick={() => openAffiliates(selectedMatch)}><FaUsers /> View affiliates</button>
               <button type="button" className="admin-action-secondary" onClick={() => openScoring(selectedMatch)}><FaBolt /> Score fight</button>
+              {videoOf(selectedMatch) && <button type="button" className="admin-action-secondary" onClick={() => { setShowFightPopup(false); setVideoMatch(selectedMatch); }}><FaVideo /> Fight video</button>}
               <button type="button" className="admin-action-secondary" onClick={() => openEditor(selectedMatch)}><FaEdit /> Edit template</button>
               <button type="button" className="admin-action-danger" onClick={() => handleDeleteClick(selectedMatch)}><FaTrashAlt /> Delete match</button>
               <button type="button" className="admin-action-secondary" onClick={() => setShowFightPopup(false)}>Close</button>
             </footer>
           </section>
         </div>
+      )}
+
+      {videoMatch && videoOf(videoMatch) && (
+        <FightVideoEditor key={getId(videoMatch)} fight={videoMatch} video={videoOf(videoMatch)} onClose={() => setVideoMatch(null)} onSaved={(row) => mergeVideos([row])} />
       )}
 
       {showAffiliatesPopup && selectedMatch && (
