@@ -57,6 +57,8 @@ const bellOf = end => SND.e.sport === 'mma' ? 'horn' : end ? 'bell3' : 'bell';
 const EV = {
   start(d) { Object.assign(SND, d, { live: 'sim', beat: 0, quiet: 0, heat: .4, tenFor: -1, past: false, begun: false }); hush(); prep(d.f); if (d.e.shown) return 0; say([nl(0, 'red'), nl(1, 'gold')], 5); return SND.talk ? 1 : 0; },
   tick(sp) { SND.beat = performance.now(); SND.speed = sp; if (!SND.begun) { SND.begun = true; crowd(.2); } },
+  /* Real Fight is about to play: the animation's crowd and commentary stop now, and carry on from here later */
+  halt() { SND.beat = 0; if (SND.live === 'sim' && SND.ctx?.state === 'running') SND.ctx.suspend().catch(() => {}); },
   busy() { return SND.speed === 1 && !!(SND.now || SND.q.length); },
   bell(r) { sfx(bellOf(), .8); SND.heat = .8; const w = isWr(SND.e.sport); say([w ? ln('match') : r === SND.e.rounds - 1 ? ln('final') : ln('r' + (r + 1))], 4); },
   time(u) { if (u > .84 && SND.tenFor !== SND.e.shown && !isWr(SND.e.sport) && SND.e.sport !== 'mma') { SND.tenFor = SND.e.shown; sfx('clap', .5); } },
