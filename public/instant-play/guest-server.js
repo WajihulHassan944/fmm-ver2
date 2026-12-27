@@ -7,14 +7,18 @@
   const { fromRegistry, listing, finalized, named } = GUEST_LIB.registry, VERIFIED = GUEST_LIB.verified, HELD = new Set(['6702e576c59fc102b84623ed', '670e71f13a56df6bee85e7da', '66ee19d922a1cfee02c10738']);
   const D = { cfg: { open: true, freeOn: true, paidOn: false, sports: { boxing: true, mma: true, kickboxing: true, bareknuckle: true, wrestling: true }, pct: 60, showTarget: false, win: 500, play: 50, fee: 5, prize: null, max: 20, minFree: 0, rev: 4 }, order: null, sponsors: false, typical: {}, posters: [], off: {} };
   let L = [], readAt = 0, busy = null;
+  /* Card pictures follow the launch rules. Fight posters are measured here; nothing is cut out or saved from a guest page. */
+  const A = GUEST_LIB.artwork, seen = new Map(); const look = u => seen.get(u), measure = async u => { if (seen.has(u)) return; try { const r = await web(u.replace('/upload/', '/upload/fl_getinfo/')), i = r.ok ? (await r.json()).input : null; seen.set(u, i?.width ? { w: i.width, h: i.height, ok: Math.min(i.width, i.height) >= A.POSTER_MIN } : { ok: false }); } catch (e) { seen.set(u, { ok: false }); } };
+  const pics = d => { const { how, why, ...x } = A.resolve(d, 'auto', look); return x; };
   /* the same steps as the launch server: list, check, then keep only finished, complete fights that are not held */
   async function read() {
-    const r = await web(String(window.FMIP_API || '') + '/shadow', { cache: 'no-store' }); if (!r.ok) throw new Error('registry'); const rows = await r.json(), ready = [], wait = [], off = {};
-    for (const raw of rows) {
-      const m = named({ ...raw, fighterAId: raw.fighterA || raw.fighterAId, fighterBId: raw.fighterB || raw.fighterBId }), id = String(m._id); if (HELD.has(id)) continue; const d = listing(m), x = fromRegistry(m); if (!d) continue;
+    const r = await web(String(window.FMIP_API || '') + '/shadow', { cache: 'no-store' }); if (!r.ok) throw new Error('registry'); const rows = (await r.json()).map(raw => named({ ...raw, fighterAId: raw.fighterA || raw.fighterAId, fighterBId: raw.fighterB || raw.fighterBId })), ready = [], wait = [], off = {};
+    await Promise.all([...new Set(rows.map(m => listing(m)?.rp).filter(u => u && A.idOf(u)))].map(measure));
+    for (const m of rows) {
+      const id = String(m._id); if (HELD.has(id)) continue; const d = listing(m), x = fromRegistry(m); if (!d) continue;
       const good = !!x.f && R.ROUNDS[x.f.sport].includes(x.f.rounds), print = good ? GUEST_LIB.sha256('fmip|' + x.id + '|' + JSON.stringify(x.off)).slice(0, 24) : '';
-      if (good && (finalized(m) || VERIFIED[id] === print)) { const { regImage, vurl, ...f } = x.f; ready.push({ id: 'reg-' + id, ...f, image: '', feat: false, sample: false, pa: d.pa, pb: d.pb, ready: true }); off['reg-' + id] = { o: x.off, vurl, ver: true, src: 'registry' }; }
-      else { const { final, ...f } = d; wait.push({ ...f, id: 'reg-' + id, image: '', ready: false, label: final ? 'Not Yet Available' : 'Coming Soon' }); }
+      if (good && (finalized(m) || VERIFIED[id] === print)) { const { regImage, vurl, ...f } = x.f; ready.push({ id: 'reg-' + id, ...f, image: '', feat: false, sample: false, ...pics(d), ready: true }); off['reg-' + id] = { o: x.off, vurl, ver: true, src: 'registry' }; }
+      else { const { final, ra, rb, rp, ...f } = d; wait.push({ ...f, ...pics(d), id: 'reg-' + id, image: '', ready: false, label: final ? 'Not Yet Available' : 'Coming Soon' }); }
     }
     const pair = f => [f.sport, ...[f.a, f.b].map(x => x.toLowerCase()).sort(), f.date].join('|'), seen = new Set(ready.map(pair)); const W = wait.filter(f => !seen.has(pair(f)) && seen.add(pair(f)));
     L = ready.map(f => { const o = off[f.id].o, max = R.maxScore(f.sport, o); return { f, off: o, max }; }).filter(x => R.reachable(x.f.sport, x.off, R.targetAt(x.max, D.cfg.pct)));

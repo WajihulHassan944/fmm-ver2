@@ -21,11 +21,14 @@ function guard(fn) { try { return fn(); } catch (e) { if (e.code) { save(); toas
 /* ---------- posters ---------- */
 const BIG = { 'André the Giant': ['', 'André the Giant'], 'Buakaw Por. Pramuk': ['', 'Buakaw'], 'The Undertaker': ['The', 'Undertaker'] };
 const split = n => BIG[n] || (p => [p.slice(0, -1).join(' '), p.at(-1)])(String(n).trim().split(/\s+/));
-/* Picture order: the owner's own poster, then both fighters' photos from the registry over the arena, then the house artwork. */
-const cutout = u => /res\.cloudinary\.com/.test(u) ? u.replace('/upload/', '/upload/c_thumb,g_face,z_0.32,w_420,h_560/f_auto,q_auto:good/') : u;
+/* Picture order: the owner's own upload, then the registry's fight poster, then both fighters cut out over the arena, then the house artwork.
+   The server has already checked each picture (artwork.js). Bare-knuckle photos with wrapped wrists are cropped to head and shoulders. */
+const cutout = (u, bk) => /res\.cloudinary\.com/.test(u) ? u.replace('/upload/', `/upload/c_thumb,g_face,z_${bk ? '0.6' : '0.32'},w_420,h_560/${bk ? 'c_crop,g_north,w_420,h_386/' : ''}f_auto,q_auto:good/`) : u;
+const bigPoster = u => u.replace('/upload/', '/upload/c_limit,w_900/f_auto,q_auto:good/');
+const isReg = f => !!(f.rp && (f.broken || !f.image));
 const isDuo = f => !!(f.pa && f.pb && (f.broken || !f.image));
 const houseImg = f => `<img alt="" loading="lazy" data-f="${esc(f.id)}" src="${esc((!f.broken && f.image) || drawn(f))}">`;
-const posterImg = f => isDuo(f) ? `<span class="duo">${[f.pa, f.pb].map(u => `<img alt="" loading="lazy" decoding="async" data-f="${esc(f.id)}" src="${esc(cutout(u))}">`).join('')}</span>` : houseImg(f);
+const posterImg = f => isReg(f) ? `<span class="fpo${f.wide ? ' wide' : ''}"><img alt="" loading="lazy" decoding="async" data-f="${esc(f.id)}" src="${esc(bigPoster(f.rp))}"></span>` : isDuo(f) ? `<span class="duo${f.bk ? ' bk' : ''}">${[f.pa, f.pb].map(u => `<img alt="" loading="lazy" decoding="async" data-f="${esc(f.id)}" src="${esc(cutout(u, f.bk))}">`).join('')}</span>` : houseImg(f);
 /* Posters are for browsing only. Tapping one opens its details; the PLAY NOW button is the only way into a challenge. */
 function poster(f, tag = 'button', isNew) {
   const nm = (n, pre) => { const [a, b] = split(n); return `<i>${pre}${esc(a)}&nbsp;</i><span style="font-size:${Math.min(18, 148 / Math.max(5, b.length)).toFixed(1)}cqw">${esc(b)}</span>`; }, wait = f.ready === false ? f.label || 'Coming Soon' : '';
