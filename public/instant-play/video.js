@@ -81,8 +81,8 @@ viewWatch = function (e) {
 };
 addEventListener('message', m => { if (m.origin === YT && UI.vid?.box.isConnected) UI.vid.hear(m); });
 /* The reveal offers both ways to watch. Each one opens in the game's own fight area. */
-const revealV = viewReveal; viewReveal = function (e) {
-  revealV(e); const b = $('.rev [data-do=watch]'), id = ytId(fightOf(S, e.fightId).vurl); if (!b) return; b.dataset.do = 'watchas'; b.dataset.id = 'sim'; b.textContent = 'Animated Fight';
+function revealWays(e) {
+  const b = $('.rev [data-do=watch]'), id = ytId(fightOf(S, e.fightId).vurl); if (!b) return; b.dataset.do = 'watchas'; b.dataset.id = 'sim'; b.textContent = 'Animated Fight';
   if (id && !VID_OFF.has(id)) b.insertAdjacentHTML('afterend', '<button class="btn gold" data-do="watchas" data-id="video">Real Fight</button>');
-};
+}
 Object.assign(ACT, { watchas: d => { keep(VID.key, d.id); ACT.watch(); }, vmode: d => { keep(VID.key, d.id); UI.vid?.set(d.id === 'video'); }, vround: d => { UI.vid?.step(+d.i); ($(`.vstep [data-i="${d.i}"]:not(:disabled)`) || $('.vstep button:not(:disabled)'))?.focus({ preventScroll: true }); } });
