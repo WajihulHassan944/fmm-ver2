@@ -119,12 +119,11 @@ async function moreOpenFights(featured) {
     .map(([id, fight]) => {
       const fee = Math.max(0, Math.round(Number(fight.matchTokens) || 0));
       const pot = Math.max(0, Math.round(Number(fight.potTarget) || 0), Math.round(Number(fight.pot) || 0));
-      const poster = fight.fightPosterImage || '/site/fight-clash.webp';
       return {
         id, entryOpen: true, gameMode: fight.gameMode || '',
         category: getFightCategory(fight).toUpperCase().replace(/[-_]+/g, ' '),
         f1: resolveFightName(fight, 'A').toUpperCase(), f2: resolveFightName(fight, 'B').toUpperCase(),
-        image: resolvePublicMediaUrl(poster),
+        image: resolvePublicMediaUrl(fight.fightPosterImage) || '/site/fight-clash.webp',
         fighterAFace: resolvePublicMediaUrl(fight.fighterAImage || fight.fighterAPrimaryImage || fight.fighterAResolvedImage),
         fighterBFace: resolvePublicMediaUrl(fight.fighterBImage || fight.fighterBPrimaryImage || fight.fighterBResolvedImage),
         when: [fight.maxRounds ? `${fight.maxRounds} rounds` : '', formatFightDate(fight)].filter(Boolean).join(' · '),
