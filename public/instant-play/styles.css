@@ -223,3 +223,6 @@ button.poster:hover .fpo{transform:scale(1.05)}.pmi .fpo{position:relative;displ
 @media(max-width:600px){.artb li{grid-template-columns:52px minmax(0,1fr)}.artb li>img,.artb li>.duo,.artb li>.fpo{width:52px}.artb li select{grid-column:1/-1}}
 .inapp .logo,.inapp #switch,.inapp .top .purse{display:none}.inapp .flag{font-size:14px;padding:5px 12px}.inapp .top{padding-block:4px}
 .inapp #app{padding-bottom:76px;background:#0a0506}
+/* the score and target stay in view for the whole fight */
+.sb{position:sticky;top:0;z-index:15}@media(max-height:480px){.sb{position:static}}
+.vsim{max-width:none;width:fit-content;margin:0 auto 12px;padding:4px 12px;border-radius:3px;background:var(--gold);color:var(--pink);font-size:15px;line-height:1.25}

@@ -111,7 +111,7 @@ const howEnds = off => /^submission$/i.test(off.method) ? 'sub' : off.method ===
 function viewWatch(e) {
   const f = fightOf(S, e.fightId), off = openVault(S, f, e.id), card = scoreCard(e.sport, off, e.picks), sp = SPORTS[e.sport], w = isWr(e.sport);
   const nm = n => esc(split(n)[1]); let r = Math.min(e.shown, off.n - 1), t = 0, rest = 0, over = false, hold = false; const DUR = w ? 15 : 7;
-  app.innerHTML = `<section class="band" style="padding-top:22px"><div class="in"><div class="sb"><div class="q"><span>Your score</span><span>Target ${fmt(e.target)}</span></div><b id="run">0</b><div class="meter"><i id="rbar"></i></div></div>
+  app.innerHTML = `<section class="band" style="padding-top:22px"><div class="in"><div class="sb"><div class="q"><span>Your score</span><span>${e.pct ? e.pct + '% target' : 'Target'} ${fmt(e.target)}</span></div><b id="run">0</b><div class="meter"><i id="rbar"></i></div></div>
   <div class="stage"><canvas id="cv" role="img" aria-label="Animated simulation of the fight"></canvas><span class="simtag">Simulation. Not real fight footage</span>${sponsor('Fight playback')}</div>
   <div class="tick"><div class="n">${nm(f.a)}<small>Red corner</small></div><div class="cl"><span id="clk"></span><small id="rnd"></small></div><div class="n">${nm(f.b)}<small>Gold corner</small></div></div>
   <div class="lv">${sp.stats.map(([c, l], k) => `<div><b id="a_${k}">0</b><i class="l"><s id="ab_${k}"></s></i><span>${l}</span><i class="r"><s id="bb_${k}"></s></i><b id="b_${k}">0</b></div>`).join('')}</div>
@@ -123,6 +123,9 @@ function viewWatch(e) {
   const sim = UI.sim = mountSim($('#cv'), e.sport, { lights: true, looks: looksOf(f), moments: f.moves?.length ? f.moves : null, land: (...a) => fx('land', a), tick: dt => { fx('tick', UI.sp || 1); if (over) return; if (hold) { if (!fx('busy')) { hold = false; sim.go(); fx('bell', r); } return; } if (rest > 0) { rest -= dt; if (rest <= 0 && fx('busy')) rest = .01; if (rest <= 0) { r++; t = 0; $$('.lv s').forEach(x => x.style.width = 0); $$('.lv b').forEach(x => x.textContent = 0); paint(0); sim.go(); fx('bell', r); } return; } t += dt; if (t >= DUR) finish(); else { sim.follow(r + 1, t / DUR * MIN[e.sport] * 60); paint(t / DUR, true); fx('time', t / DUR); if (r === off.n - 1 && t > DUR - 2.4 && howEnds(off)) sim.ready((w ? off.rw[0] : off.fin.side) === 'A' ? 0 : 1, howEnds(off)); } } });
   /* Real Fight and the animation share one place in the fight. at() is the round it is on. to(n) means n rounds are done: it moves on to the next, and never goes back. */
   sim.at = () => Math.min(e.shown, off.n - 1);
+  /* how far through that round it is, from 0 to 1. put(u) moves it ahead to there, and never back. */
+  sim.pos = () => over ? 1 : rest > 0 ? 0 : t / DUR;
+  sim.put = u => { if (over || rest > 0 || u * DUR <= t) return; t = Math.min(u, .98) * DUR; paint(t / DUR); };
   sim.to = n => { if (over || n <= e.shown) return; hold = false; rest = 0; if (n >= off.n) { r = off.n - 1; e.shown = r; finish(); return; } e.shown = n; save(); r = n; t = 0; $$('.lv s').forEach(x => x.style.width = 0); $$('.lv b').forEach(x => x.textContent = 0); show(); paint(0); sim.go(); fx('bell', r); };
   sim.next = () => { hold = false; if (!over && rest <= 0) finish(); }; show(); paint(0); hold = !!fx('start', { e, f, off, card, sim }); if (!hold) sim.go(); if (e.shown >= off.n) { hold = false; finish(); } else if (e.shown > r) r = e.shown;
 }
