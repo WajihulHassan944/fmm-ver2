@@ -37,12 +37,12 @@ const mix = (all, order) => {
 };
 
 // In the signed-in app the same card opens the game inside the app. onOpen is the app's own handler, and row is the
-// one-line shortcut on Make Predictions. The last posters are kept so moving between tabs does not blank the card.
+// one-line shortcut on Make Predictions. always is the Pick a Fight page: the card is there from the start, with the five sports until the posters arrive. The last posters are kept so moving between tabs does not blank the card.
 let lastPosters = null;
 
-function Section6({ onOpen, row = false }) {
+function Section6({ onOpen, row = false, always = false }) {
   const inApp = !!onOpen;
-  const [posters, setPosters] = useState(inApp ? lastPosters : null);
+  const [posters, setPosters] = useState(inApp ? lastPosters : always ? TEASER : null);
   useEffect(() => { if (inApp && posters) lastPosters = posters; }, [inApp, posters]);
   const open = (event) => { if (onOpen) { event.preventDefault(); onOpen(); } };
   const [auto, setAuto] = useState(true);
