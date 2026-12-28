@@ -55,6 +55,7 @@ const SITE_STYLES = `
   /* The store no longer moves — its frames stay put and their contents fade. */
   @keyframes fmmShopFade { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: scale(1); } }
   @keyframes fmmBoardIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #board * { animation: none !important; transition: none !important; } }
   @keyframes fmmCrownGlow { 0%,100% { box-shadow: 0 0 0 rgba(245,166,35,0); } 50% { box-shadow: 0 0 18px rgba(245,166,35,.45); } }
   @media (max-width: 900px) { [data-fmm="store-wall"] { grid-template-columns: repeat(2, minmax(0,1fr)) !important; } }
   @media (max-width: 520px) { [data-fmm="store-wall"] { grid-template-columns: 1fr !important; } }
@@ -153,28 +154,61 @@ const FantasyMMAdnessSite = ({ fights = [], board = [], ticker = [], upcoming = 
   // there is no route to Fight Cards, Leagues, Leaderboard or the Store.
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // The board must never look dead. Real players fill it from the top; the rest
-  // of the five slots are seeded names whose scores drift every few seconds, so
-  // a visitor always sees motion. The pill flips to "Live" only when all five
-  // rows are real people — never claim live data you do not have.
-  const [seedBoard, setSeedBoard] = useState(SEED_BOARD);
+  // The demonstration is entirely fictional. Never mix its points with a
+  // real player's ranking or write a demonstration score to the backend.
+  const BOARD_SIZE = 8;
+  const [rankedPlayers, setRankedPlayers] = useState(() => sortRealBoard(board));
+  const [demo, setDemo] = useState(() => ({ tick: 0, rows: SEED_BOARD }));
+  const realRows = rankedPlayers.slice(0, BOARD_SIZE);
+  const boardLive = realRows.length >= BOARD_SIZE;
+  const boardRows = boardLive
+    ? realRows
+    : demo.rows.map((row) => ({ name: row.name, points: money(row.pts) }));
+
   useEffect(() => {
+    setRankedPlayers(sortRealBoard(board));
+  }, [board]);
+
+  useEffect(() => {
+    if (boardLive) return undefined;
     const timer = setInterval(() => {
-      setSeedBoard((prev) => prev
-        .map((row) => ({ ...row, pts: row.pts + Math.floor(Math.random() * 26) }))
-        .sort((a, b) => b.pts - a.pts));
+      if (!document.hidden) setDemo((prev) => advanceDemoBoard(prev));
     }, 3000);
     return () => clearInterval(timer);
-  }, []);
+  }, [boardLive]);
 
-  const BOARD_SIZE = 8;
-  const realRows = board.slice(0, BOARD_SIZE);
-  const boardRows = realRows.concat(
-    seedBoard.slice(0, Math.max(0, BOARD_SIZE - realRows.length)).map((row) => ({ name: row.name, points: money(row.pts) })),
-  );
-  // "Live" only once the board is genuinely full of real players — a seeded
-  // row wearing a live badge is the kind of thing people notice.
-  const boardLive = realRows.length >= BOARD_SIZE;
+  // Read real standings periodically, even while the illustrative board is
+  // showing. Keep the last confirmed result if the server is unavailable.
+  useEffect(() => {
+    let active = true;
+    let inFlight;
+    const refresh = async () => {
+      if (document.hidden || inFlight) return;
+      const controller = new AbortController();
+      inFlight = controller;
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(`${API_BASE}/api/public/leaderboard?limit=8`, {
+          cache: 'no-store', signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!Array.isArray(data?.leaderboard) || data.ok === false) return;
+        if (active) setRankedPlayers(normalizeRealBoard(data.leaderboard));
+      } catch (_) {
+        // A temporary connection failure does not make real scores fictional.
+      } finally {
+        clearTimeout(timeout);
+        inFlight = undefined;
+      }
+    };
+    const timer = setInterval(refresh, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      inFlight?.abort();
+    };
+  }, []);
 
   // The store used to be one long rail that scrolled sideways on a timer, which
   // is why it read as "jumping all over the place": the whole row moved, so
@@ -409,9 +443,14 @@ const FantasyMMAdnessSite = ({ fights = [], board = [], ticker = [], upcoming = 
                 <span style={{ fontFamily: '"Anton", sans-serif', fontSize: '16px', letterSpacing: '.04em' }}>LEADERBOARD</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '10.5px', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: boardLive ? '#22c55e' : '#f5a623' }}>
                   <span style={{ width: 7, height: 7, borderRadius: '50%', background: boardLive ? '#22c55e' : '#f5a623', animation: 'fmmPulseDot 1.6s ease-in-out infinite' }} />
-                  {boardLive ? 'Live' : 'Demo'}
+                  {boardLive ? 'Live' : 'Demo · simulated'}
                 </span>
               </div>
+              {!boardLive && (
+                <div style={{ padding: '10px 15px 0', color: 'rgba(255,255,255,.76)', fontSize: 12, fontWeight: 600 }}>
+                  Example standings · fictional players and points. {realRows.length > 0 ? `${realRows.length} real ranked player${realRows.length === 1 ? '' : 's'} — see actual standings below.` : 'Real standings appear when players earn scores.'}
+                </div>
+              )}
               {/* Matches the app's board rather than a plain table: a three-up
                   podium in medal colours, then the chasing pack as rows. Gold,
                   silver and bronze are the same values the app uses so a player
@@ -477,6 +516,17 @@ const FantasyMMAdnessSite = ({ fights = [], board = [], ticker = [], upcoming = 
                 ))}
               </div>
 
+              {!boardLive && realRows.length > 0 && (
+                <div style={{ padding: '10px 15px', borderTop: '1px solid rgba(216,220,228,.14)' }}>
+                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#22c55e', marginBottom: 6 }}>Actual player standings</div>
+                  {realRows.map((row, index) => (
+                    <div key={'actual-' + index + '-' + row.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 0', color: '#fff', fontSize: 13, fontWeight: 700 }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{index + 1}. {row.name}</span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{row.points}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <a href="/leaderboard" style={{ display: 'block', padding: '13px 18px', borderTop: '1px solid rgba(216,220,228,.14)', fontSize: '12px', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#f5a623' }}>Full standings →</a>
             </div>
 
@@ -844,26 +894,43 @@ const PREVIEW_FIGHTS = [
   isPreview: true,
 }));
 
-const PREVIEW_BOARD = [
-  { name: 'KO_BEAST', points: '4,180' },
-  { name: 'RINGRUST22', points: '3,940' },
-  { name: 'FIGHTIQ_KING', points: '3,615' },
-  { name: 'SOUTHPAW', points: '3,204' },
-  { name: 'CASUALKO', points: '2,870' },
-];
 
-// Seed names for the leaderboard. Real players displace these from the top;
-// their scores drift on a timer so the board is never a static screenshot.
+
+// Intentionally fictional demo data. Close starting scores make changes in
+// rank visible quickly; genuine rankings use only the public score feed.
 const SEED_BOARD = [
   { name: 'KO_BEAST', pts: 4180 },
-  { name: 'CAGE_SAVANT', pts: 3905 },
-  { name: 'SOUTHPAW_SAM', pts: 3742 },
-  { name: 'THE_ORACLE', pts: 3510 },
-  { name: 'GLOVE_STORY', pts: 3388 },
-  { name: 'ROUND_TWELVE', pts: 3204 },
-  { name: 'CLINCHWORK', pts: 3061 },
-  { name: 'PAPER_CUTS', pts: 2887 },
+  { name: 'CAGE_SAVANT', pts: 4158 },
+  { name: 'SOUTHPAW_SAM', pts: 4136 },
+  { name: 'THE_ORACLE', pts: 4114 },
+  { name: 'GLOVE_STORY', pts: 4092 },
+  { name: 'ROUND_TWELVE', pts: 4070 },
+  { name: 'CLINCHWORK', pts: 4048 },
+  { name: 'PAPER_CUTS', pts: 4026 },
 ];
+const pointValue = (value) => {
+  const parsed = Number(String(value ?? 0).replace(/,/g, ''));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+const sortRealBoard = (rows = []) => [...rows].sort((a, b) => pointValue(b.points) - pointValue(a.points));
+const normalizeRealBoard = (rows = []) => sortRealBoard(rows.filter(row => row && typeof row === 'object').map(row => ({
+  name: String(row.playerName || row.displayName || row.username || row.name || 'Player').toUpperCase(),
+  points: money(pointValue(row.totalPoints ?? row.points ?? row.score ?? 0)),
+}))).slice(0, 8);
+
+const advanceDemoBoard = (previous, random = Math.random) => {
+  const tick = previous.tick + 1;
+  const rows = previous.rows.map(row => ({ ...row, pts: row.pts + 5 + Math.floor(random() * 46) }))
+    .sort((a, b) => b.pts - a.pts);
+  // Illustrate a lead change regularly rather than waiting for a random walk
+  // to overcome a large point gap. This operates on fictional rows only.
+  if (tick % 3 === 0 && rows.length > 1) {
+    const challenger = 1 + Math.floor(random() * Math.min(3, rows.length - 1));
+    rows[challenger] = { ...rows[challenger], pts: rows[0].pts + 1 + Math.floor(random() * 25) };
+    rows.sort((a, b) => b.pts - a.pts);
+  }
+  return { tick, rows };
+};
 
 const fetchJson = async (path) => {
   try {
@@ -895,7 +962,7 @@ export async function getServerSideProps({ res }) {
     return {
       props: {
         fights: PREVIEW_FIGHTS,
-        board: PREVIEW_BOARD,
+        board: [],
         ticker: [],
         upcoming: PREVIEW_FIGHTS.slice(0, 3).map((f) => ({ name: f.f1 + ' vs ' + f.f2, when: 'TBA' })),
         apiReachable: false,
@@ -941,10 +1008,7 @@ async function buildWelcomeProps() {
     : Array.isArray(boardData?.players) ? boardData.players
       : Array.isArray(boardData) ? boardData : [];
 
-  const board = rawBoard.slice(0, 8).map((row) => ({
-    name: String(row.playerName || row.displayName || row.username || row.name || 'Player').toUpperCase(),
-    points: money(row.totalPoints ?? row.points ?? row.score ?? 0),
-  }));
+  const board = normalizeRealBoard(rawBoard);
 
   const upcoming = open.slice(0, 3).map((f) => ({
     name: `${resolveFightName(f, 'A')} vs ${resolveFightName(f, 'B')}`,
@@ -1008,7 +1072,7 @@ async function buildWelcomeProps() {
   return {
     props: {
       fights: usingPreview ? PREVIEW_FIGHTS : fights,
-      board: board.length ? board : PREVIEW_BOARD,
+      board,
       ticker,
       upcoming: upcoming.length ? upcoming : PREVIEW_FIGHTS.slice(0, 3).map((f) => ({ name: f.f1 + ' vs ' + f.f2, when: 'TBA' })),
       apiReachable,
