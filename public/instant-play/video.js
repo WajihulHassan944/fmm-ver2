@@ -67,7 +67,7 @@ viewWatch = function (e) {
   const rounds = () => {
     far = Math.max(far, Math.min(r, off.n));
     $('#vrnd').innerHTML = `<div class="tick"><div class="n">${nm(f.a)}<small>Red corner</small></div><div class="cl">${w ? 'Match' : 'Round ' + (r + 1)}<small>${w ? 'Full match' : `of ${e.rounds}`}</small></div><div class="n">${nm(f.b)}<small>Gold corner</small></div></div>
-    ${past ? '<p class="vpts" role="status">The fight was already over, so this round was not fought.</p>' : `<p class="vsim"><b>Simulated count.</b> Official ${w ? 'match' : 'round'} totals.</p><div class="lv">${sp.stats.map(([, l]) => `<div><b>0</b><i class="l"><s></s></i><span>${l}</span><i class="r"><s></s></i><b>0</b></div>`).join('')}</div><p class="vpts" role="status"></p>`}
+    ${past ? '<p class="vpts" role="status">The fight was already over, so this round was not fought.</p>' : `<div class="lv">${sp.stats.map(([, l]) => `<div><b>0</b><i class="l"><s></s></i><span>${l}</span><i class="r"><s></s></i><b>0</b></div>`).join('')}</div><p class="vsim"><b>Simulated count.</b> Official ${w ? 'match' : 'round'} totals.</p><p class="vpts" role="status"></p>`}
     ${w ? '' : `<div class="vstep"><button class="btn sm line" data-do="vround" data-i="-1" ${r ? '' : 'disabled'}>Previous round</button><button class="btn sm" data-do="vround" data-i="1" ${r < e.rounds - 1 ? '' : 'disabled'}>Next round</button></div>`}`; nums();
   };
   const move = (k, v) => { const same = k === r && !past; u = v; if (same) return nums(); r = k; past = false; rounds(); };

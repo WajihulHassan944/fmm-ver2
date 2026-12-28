@@ -225,4 +225,6 @@ button.poster:hover .fpo{transform:scale(1.05)}.pmi .fpo{position:relative;displ
 .inapp #app{padding-bottom:76px;background:#0a0506}
 /* the score and target stay in view for the whole fight */
 .sb{position:sticky;top:0;z-index:15}@media(max-height:480px){.sb{position:static}}
-.vsim{max-width:none;width:fit-content;margin:0 auto 12px;padding:4px 12px;border-radius:3px;background:var(--gold);color:var(--pink);font-size:15px;line-height:1.25}
+.vsim{max-width:none;width:fit-content;margin:12px auto 0;padding:4px 12px;border-radius:3px;background:var(--gold);color:var(--pink);font-size:15px;line-height:1.25}
+@media(max-width:600px){.sb{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:7px 14px;margin-bottom:8px}.sb .q{display:contents}.sb .q span:last-child{grid-column:3;grid-row:1;text-align:right}.sb b{grid-column:2;grid-row:1;font-size:30px}.sb .meter{grid-column:1/-1;margin:0}
+.vtabs{margin-bottom:8px}#vbox .tick{padding:7px 0;gap:8px}#vbox .tick .cl{font-size:22px}#vbox .tick .n{font-size:18px}#vbox .tick small{font-size:14px;line-height:1.1}#vbox .lv{gap:4px}#vbox .vsim{margin-top:8px}}
