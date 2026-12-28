@@ -6,7 +6,7 @@ import Section6 from '@/Components/InstantPlay/Section6';
 import { fetchPublicFights, fetchPublicPredictionFights, resolvePublicMediaUrl } from '@/Utils/publicApi';
 import { fetchPublishedWrestlingPromotions } from '@/Utils/affiliatePromotionFights';
 import { formatFightDate, getFightCategory, getFightId, getPublicFightDuplicateKey } from '@/Utils/fightExperience';
-import { isTerminalFight, resolveFightName } from '@/Utils/homepageFightSlots';
+import { getFightTimestamp, isTerminalFight, resolveFightName } from '@/Utils/homepageFightSlots';
 import { getServerSideProps as homepageServerSideProps } from './welcome';
 
 // Positions 1 to 5 are the homepage's own five cards, from the homepage's own data function: same fights, order,
@@ -89,6 +89,8 @@ export default function PlayPage({ fights = [], more = [] }) {
 
 const entryIsOpen = (fight) => {
   if (isTerminalFight(fight) || /draft/i.test(`${fight.matchStatus || ''} ${fight.status || ''}`)) return false;
+  // A fight whose date has passed is not upcoming, even if its record was never closed. The half day allows for time zones.
+  if (getFightTimestamp(fight) < Date.now() - 12 * 3600e3) return false;
   if (typeof fight.entryOpen === 'boolean') return fight.entryOpen;
   if (/closed/i.test(String(fight.matchShadowOpenStatus || ''))) return false;
   const date = String(fight.matchDate || '').slice(0, 10);
