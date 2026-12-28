@@ -7,6 +7,7 @@ import { fetchPublicFights, fetchPublicPredictionFights, resolvePublicMediaUrl }
 import { fetchPublishedWrestlingPromotions } from '@/Utils/affiliatePromotionFights';
 import { formatFightDate, getFightCategory, getFightId, getPublicFightDuplicateKey } from '@/Utils/fightExperience';
 import { isTerminalFight, resolveFightName } from '@/Utils/homepageFightSlots';
+import { getDateOnlyKey } from '@/Utils/dateOnly';
 import { getServerSideProps as homepageServerSideProps } from './welcome';
 
 // Positions 1 to 5 are the homepage's own five cards, from the homepage's own data function: same fights, order,
@@ -87,14 +88,21 @@ export default function PlayPage({ fights = [], more = [] }) {
   </main>;
 }
 
-const entryIsOpen = (fight) => {
+// The extra list is for upcoming contests, not historical records that are still marked OPEN.
+// Compare calendar dates in Eastern time so a TIME TBA fight remains eligible through its event day.
+const entryIsOpen = (fight, now = new Date()) => {
   if (isTerminalFight(fight) || /draft/i.test(`${fight.matchStatus || ''} ${fight.status || ''}`)) return false;
-  if (typeof fight.entryOpen === 'boolean') return fight.entryOpen;
+  const date = getDateOnlyKey(fight.matchDateKey || fight.eventDateKey || fight.eventDate || fight.matchDate || fight.date || fight.scheduledAt);
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const part = (name) => parts.find((p) => p.type === name)?.value;
+  const today = `${part('year')}-${part('month')}-${part('day')}`;
+  if (!date || date < today) return false;
   if (/closed/i.test(String(fight.matchShadowOpenStatus || ''))) return false;
-  const date = String(fight.matchDate || '').slice(0, 10);
-  const time = /^\d{1,2}:\d{2}/.test(String(fight.matchTime || '')) ? String(fight.matchTime).slice(0, 5) : '23:59';
-  const lock = fight.lockAt ? new Date(fight.lockAt).getTime() : date ? new Date(`${date}T${time}:00`).getTime() : NaN;
-  return Number.isFinite(lock) && lock > Date.now();
+  if (fight.lockAt && !(new Date(fight.lockAt).getTime() > now.getTime())) return false;
+  if (typeof fight.entryOpen === 'boolean') return fight.entryOpen;
+  const time = /^\d{1,2}:\d{2}/.test(String(fight.matchTime || '')) ? String(fight.matchTime).slice(0, 5).padStart(5, '0') : '23:59';
+  const lock = fight.lockAt ? new Date(fight.lockAt).getTime() : new Date(`${date}T${time}:00`).getTime();
+  return Number.isFinite(lock) && lock > now.getTime();
 };
 
 // Open fights that are not one of the five, soonest first, in the same shape as the homepage's cards.
