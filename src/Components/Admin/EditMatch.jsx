@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FaCalendarAlt, FaCheck, FaClock, FaFistRaised, FaFilm, FaImage, FaSlidersH, FaLayerGroup, FaSave, FaTrophy, FaUsers } from 'react-icons/fa';
 import { FMCoin as FaCoins } from '@/Components/Common/FMCoin';
 import CombatFighterSelect from './CombatFighterSelect';
-import { combatFightersApi } from '@/Utils/combatFightersApi';
+import { prepareFightPhotos } from '@/Utils/prepareFightPhotos';
 import OptimizedImage from '@/Components/Common/OptimizedImage';
 import { getCombatFighterId, getCombatFighterImage, getCombatFighterName, normalizeCombatCategory } from '@/Utils/combatFightersApi';
 import { adminHeaders } from '@/Utils/authFetch';
@@ -100,7 +100,6 @@ const EditMatch = ({ matchId, isShadow }) => {
   });
 
   const [buttonText, setButtonText] = useState('Edit Match');
-  const [photoSaving, setPhotoSaving] = useState('');
   const [displayCategory, setDisplayCategory] = useState('boxing');
   const [selectedFighterA, setSelectedFighterA] = useState(null);
   const [selectedFighterB, setSelectedFighterB] = useState(null);
@@ -122,14 +121,14 @@ const EditMatch = ({ matchId, isShadow }) => {
     const name = getCombatFighterName(fighter);
     if (side === 'A') {
       setSelectedFighterA(fighter);
-      setFormData((current) => ({ ...current, fighterAId: id, matchFighterA: name, fighterAImage: getCombatFighterImage(fighter) || null }));
+      setFormData((current) => ({ ...current, fighterAId: id, matchFighterA: name, fighterAImage: String(current.fighterAId) === String(id) ? current.fighterAImage : (getCombatFighterImage(fighter) || null) }));
     } else {
       setSelectedFighterB(fighter);
       setFormData((current) => {
         const previous = current.matchFighterB || '';
         const title = current.matchName || '';
         const autoTitle = previous && current.matchFighterA && title.toLowerCase().includes(previous.toLowerCase()) && title.toLowerCase().includes(current.matchFighterA.toLowerCase());
-        return { ...current, fighterBId: id, matchFighterB: name, fighterBImage: getCombatFighterImage(fighter) || null,
+        return { ...current, fighterBId: id, matchFighterB: name, fighterBImage: String(current.fighterBId) === String(id) ? current.fighterBImage : (getCombatFighterImage(fighter) || null),
           matchName: autoTitle ? title.replace(previous, name) : title };
       });
     }
@@ -245,26 +244,6 @@ const EditMatch = ({ matchId, isShadow }) => {
     setFormData((current) => ({ ...current, [name]: files ? files[0] : value }));
   };
 
-  // Fighter photos belong to the shared library. Save them through the same
-  // working endpoint as Fighter Library, without calling the broken editMatch upload.
-  const saveLibraryPhoto = async (side) => {
-    const id = side === 'A' ? formData.fighterAId : formData.fighterBId;
-    const file = side === 'A' ? formData.fighterAImage : formData.fighterBImage;
-    if (!id) return alert('Select an existing fighter from the Fighter Library first.');
-    if (!(file instanceof File)) return alert('Choose a new photo first.');
-    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) return alert('Choose an image smaller than 5 MB.');
-    setPhotoSaving(side);
-    try {
-      const payload = new FormData();
-      payload.append('image', file);
-      await combatFightersApi.update(id, payload);
-      alert('Fighter Library photo saved. Refresh the fight page to see the updated image.');
-      window.location.reload();
-    } catch (error) {
-      alert('Fighter Library photo could not be saved: ' + (error?.message || 'Unknown error'));
-    } finally { setPhotoSaving(''); }
-  };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -309,9 +288,7 @@ const EditMatch = ({ matchId, isShadow }) => {
     if (parsedMMAMatch) data.append('MMAMatch', JSON.stringify(parsedMMAMatch));
     // Only send newly selected image files. Existing URLs are not multipart uploads
     // and must remain untouched when the admin edits other fight fields.
-    // Photos are saved separately to Fighter Library; never resend them in editMatch.
     data.append('maxRounds', formData.maxRounds);
-    if (formData.promotionBackground instanceof File) data.append('promotionBackground', formData.promotionBackground);
     data.append('addToShadow', formData.addToShadowTemplates);
 
     if (!isShadow) {
@@ -324,23 +301,10 @@ const EditMatch = ({ matchId, isShadow }) => {
     setButtonText('Updating, please wait...');
 
     try {
-      // The normal Save Fight button must save newly selected fighter photos too.
-      // Preserve every other field and the existing right-hand editing controls.
-      for (const side of ['A', 'B']) {
-        const photo = formData[`fighter${side}Image`];
-        if (!(photo instanceof File)) continue;
-        if (!photo.type.startsWith('image/') || photo.size > 5 * 1024 * 1024) {
-          throw new Error(`Fighter ${side} photo must be an image smaller than 5 MB.`);
-        }
-        const fighterId = formData[`fighter${side}Id`];
-        if (fighterId) {
-          const upload = new FormData();
-          upload.append('image', photo);
-          await combatFightersApi.update(fighterId, upload);
-        } else {
-          // Legacy fights without a library ID use the existing editMatch image upload.
-          data.append(`fighter${side}Image`, photo);
-        }
+      // The replacement is saved on this fight, never on the shared fighter.
+      const preparedPhotos = await prepareFightPhotos(formData);
+      for (const [field, photo] of Object.entries(preparedPhotos)) {
+        if (photo) data.append(field, photo);
       }
       const response = await fetch(url, { headers: adminHeaders(), method: 'POST', body: data });
 
@@ -385,12 +349,14 @@ const EditMatch = ({ matchId, isShadow }) => {
             shadowData.append('matchVideoUrl', formData.matchVideoUrl);
             shadowData.append('maxRounds', formData.maxRounds);
             shadowData.append('matchType', 'SHADOW');
-            shadowData.append('fighterAImageUrl', formData.fighterAImage ? formData.fighterAImage : match?.fighterAImage);
-            shadowData.append('fighterBImageUrl', formData.fighterBImage ? formData.fighterBImage : match?.fighterBImage);
-            shadowData.append('fighterAImageDeleteUrlFromReq', match.fighterAImageDeleteUrl);
-            shadowData.append('fighterBImageDeleteUrlFromReq', match.fighterBImageDeleteUrl);
+            for (const side of ['A', 'B']) {
+              const field = `fighter${side}Image`;
+              if (preparedPhotos[field]) shadowData.append(field, preparedPhotos[field]);
+              else if (typeof formData[field] === 'string' && formData[field]) shadowData.append(`${field}Url`, formData[field]);
+            }
             shadowData.append('promotionBackgroundUrl', match.promotionBackground);
-            shadowData.append('promotionBackgroundDeleteUrlFromReq', formData.promotionBackground ? formData.promotionBackground : match.promotionBackgroundDeleteUrl);
+            if (preparedPhotos.promotionBackground) shadowData.append('promotionBackground', preparedPhotos.promotionBackground);
+            else if (match.promotionBackgroundDeleteUrl) shadowData.append('promotionBackgroundDeleteUrlFromReq', match.promotionBackgroundDeleteUrl);
             shadowData.append('BoxingMatch', JSON.stringify(match.BoxingMatch));
             shadowData.append('MMAMatch', JSON.stringify(match.MMAMatch));
             shadowData.append('notify', true);
@@ -470,15 +436,13 @@ const EditMatch = ({ matchId, isShadow }) => {
             </div>
             <label className="admin-edit-promotion-upload">
               <img src={fighterAPreview} alt="Fighter A photo preview" style={{ objectFit: 'contain' }} />
-              <div><strong><FaImage /> Replace Fighter A photo</strong><small>Choose a photo, then save the fight.</small></div>
+              <div><strong><FaImage /> Replace Fighter A photo</strong><small>This photo is only for this fight. Choose it, then save.</small></div>
               <input type="file" accept="image/*" name="fighterAImage" onChange={handleChange} />
-              <button type="button" disabled={Boolean(photoSaving)} onClick={() => saveLibraryPhoto('A')}>{photoSaving === 'A' ? 'Saving photo…' : 'Save photo to Fighter Library'}</button>
             </label>
             <label className="admin-edit-promotion-upload">
               <img src={fighterBPreview} alt="Fighter B photo preview" style={{ objectFit: 'contain' }} />
-              <div><strong><FaImage /> Replace Fighter B photo</strong><small>Choose a photo, then save the fight.</small></div>
+              <div><strong><FaImage /> Replace Fighter B photo</strong><small>This photo is only for this fight. Choose it, then save.</small></div>
               <input type="file" accept="image/*" name="fighterBImage" onChange={handleChange} />
-              <button type="button" disabled={Boolean(photoSaving)} onClick={() => saveLibraryPhoto('B')}>{photoSaving === 'B' ? 'Saving photo…' : 'Save photo to Fighter Library'}</button>
             </label>
             <label><span>Legacy fighter A name</span><input type="text" name="matchFighterA" value={formData.matchFighterA} onChange={handleChange} /></label>
             <label><span>Legacy fighter B name</span><input type="text" name="matchFighterB" value={formData.matchFighterB} onChange={handleChange} /></label>
@@ -519,19 +483,19 @@ const EditMatch = ({ matchId, isShadow }) => {
         )}
 
         <section className="admin-edit-form-section">
-          <header><span><FaUsers /></span><div><small>Fighter library artwork</small><h4>Linked fighter images</h4><p>Fighter images are now reused from the Combat Fighter Library. Update fighter photos there instead of uploading one-off images per fight.</p></div></header>
+          <header><span><FaUsers /></span><div><small>Fight artwork</small><h4>Fight-specific fighter images</h4><p>Each fight can have its own fighter photos. Replacing a photo here does not update the Fighter Library or other fights.</p></div></header>
           <div className="admin-edit-media-grid">
             <article className="admin-edit-upload-card is-red admin-edit-linked-fighter-card">
               <span>Fighter A image</span>
               <OptimizedImage src={fighterAPreview} fallbackSrc={FALLBACK_A} alt={formData.matchFighterA || 'Fighter A'} width={160} height={160} sizes="160px" />
               <strong>{formData.matchFighterA || 'Red corner'}</strong>
-              <small>{formData.fighterAId ? 'Linked to fighter library' : 'Legacy fallback image shown'}</small>
+              <small>{formData.fighterAId ? 'Linked fighter · photo may be unique to this fight' : 'Fight photo'}</small>
             </article>
             <article className="admin-edit-upload-card is-blue admin-edit-linked-fighter-card">
               <span>Fighter B image</span>
               <OptimizedImage src={fighterBPreview} fallbackSrc={FALLBACK_B} alt={formData.matchFighterB || 'Fighter B'} width={160} height={160} sizes="160px" />
               <strong>{formData.matchFighterB || 'Blue corner'}</strong>
-              <small>{formData.fighterBId ? 'Linked to fighter library' : 'Legacy fallback image shown'}</small>
+              <small>{formData.fighterBId ? 'Linked fighter · photo may be unique to this fight' : 'Fight photo'}</small>
             </article>
           </div>
         </section>

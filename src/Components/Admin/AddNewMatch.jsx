@@ -224,10 +224,10 @@ export default function AddNewMatch() {
     const name = getCombatFighterName(fighter);
     if (side === 'A') {
       setSelectedFighterA(fighter);
-      setForm((current) => ({ ...current, fighterAId: id, matchFighterA: name }));
+      setForm((current) => ({ ...current, fighterAId: id, matchFighterA: name, fighterAImage: String(current.fighterAId) === String(id) ? current.fighterAImage : null }));
     } else {
       setSelectedFighterB(fighter);
-      setForm((current) => ({ ...current, fighterBId: id, matchFighterB: name }));
+      setForm((current) => ({ ...current, fighterBId: id, matchFighterB: name, fighterBImage: String(current.fighterBId) === String(id) ? current.fighterBImage : null }));
     }
   };
 
@@ -440,10 +440,10 @@ export default function AddNewMatch() {
               </div>
               <div className="admin-direct-fighter-grid is-wide">
                 {(
-                  <DirectFighterEntry side="A" name={form.matchFighterA} image={form.fighterAImage} preview={previews.fighterAImage} onNameChange={(value) => setForm((current) => ({ ...current, matchFighterA: value }))} onImageChange={(value) => setForm((current) => ({ ...current, fighterAImage: value }))} />
+                  <DirectFighterEntry side="A" linked={Boolean(form.fighterAId)} name={form.matchFighterA} image={form.fighterAImage} preview={previews.fighterAImage} onNameChange={(value) => setForm((current) => ({ ...current, matchFighterA: value }))} onImageChange={(value) => setForm((current) => ({ ...current, fighterAImage: value }))} />
                 )}
                 {(
-                  <DirectFighterEntry side="B" name={form.matchFighterB} image={form.fighterBImage} preview={previews.fighterBImage} onNameChange={(value) => setForm((current) => ({ ...current, matchFighterB: value }))} onImageChange={(value) => setForm((current) => ({ ...current, fighterBImage: value }))} />
+                  <DirectFighterEntry side="B" linked={Boolean(form.fighterBId)} name={form.matchFighterB} image={form.fighterBImage} preview={previews.fighterBImage} onNameChange={(value) => setForm((current) => ({ ...current, matchFighterB: value }))} onImageChange={(value) => setForm((current) => ({ ...current, fighterBImage: value }))} />
                 )}
               </div>
               <label>
@@ -512,7 +512,7 @@ export default function AddNewMatch() {
           <section className="admin-upload-stack">
             <label><FaCloudUploadAlt /><span><strong>Fight background</strong><small>{form.promotionBackground?.name || 'Select a high-resolution promotion image'}</small></span><input hidden type="file" accept="image/*" name="promotionBackground" onChange={change} /></label>
           </section>
-          <div className="admin-inline-notice"><strong>No need to visit the Fighter Library first.</strong> Pick a saved fighter from the Fighter A/B dropdown, or use the "name + photo, no library lookup" fields right below it to upload straight from your computer or phone — either way the fighter is saved to the library automatically when you publish.</div>
+          <div className="admin-inline-notice"><strong>No need to visit the Fighter Library first.</strong> Pick a saved fighter and optionally upload a different photo for this fight, or enter a new fighter's name and photo. Photos uploaded here belong to this fight and never replace another fight's portrait.</div>
           <button className="admin-primary-action admin-create-submit" type="submit" disabled={saving}><FaSave /> {saving ? 'Publishing fight…' : <><FaPlus /> Publish fight card</>}</button>
         </aside>
       </form>

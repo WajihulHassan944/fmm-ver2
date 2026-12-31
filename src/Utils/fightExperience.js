@@ -91,6 +91,9 @@ const getNestedImageValue = (value) => {
 
 export const getFighterImage = (match, side = 'A', index = 0) => {
   const isA = String(side).toUpperCase() === 'A';
+  const override = isA ? match?.fighterAImageOverride : match?.fighterBImageOverride;
+  const ownImage = isA ? match?.fighterAImage : match?.fighterBImage;
+  if (override === true && pickRenderableImage(ownImage)) return optimizeFightImageUrl(ownImage);
   const candidates = isA
     ? [
         // Highest priority: normalized fighter-library/database image fields.
